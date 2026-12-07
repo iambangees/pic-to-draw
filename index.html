@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PicToDraw — turn any photo into a simple step-by-step drawing tutorial</title>
-<meta name="description" content="Upload or snap any picture and get a simple 3-step drawing tutorial in black outline on white: basic shapes, outline sketch, final drawing. Runs entirely in your browser.">
+<title>PicToDraw — turn any photo into a step-by-step drawing tutorial</title>
+<meta name="description" content="Upload any picture and learn to draw it two ways: a simple 3-step Quick guide, or the Studio method real artists use — block-in, notan, shape map, contour, values, hatching — with grid, flip and onion-skin tools and timed practice. Runs entirely in your browser.">
 <meta property="og:title" content="PicToDraw — turn any photo into a drawing tutorial">
-<meta property="og:description" content="Photo in, simple drawing tutorial out: basic shapes → outline → final drawing. Black on white, ready to print.">
+<meta property="og:description" content="Photo in, drawing tutorial out: a quick 3-step guide, or the full studio method — block-in → notan → shapes → contour → values → hatching.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="banner.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -16,15 +16,15 @@
   body { margin:0; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background:var(--bg); color:var(--text); }
   .wrap { max-width: 720px; margin: 0 auto; padding: 26px 16px 56px; }
   h1 { font-size: 33px; margin: 4px 0 2px; }
-  h1 .dot { color: var(--accent); }
   .tag { color: var(--muted); margin: 0 0 18px; line-height: 1.55; }
   .hero-img { width:100%; border-radius:16px; border:1px solid var(--line); display:block; margin-bottom: 18px; }
   .card { background: var(--card); border:1px solid var(--line); border-radius: 16px; padding: 18px; margin-top: 14px; }
   .drop { border: 2px dashed var(--line); border-radius: 12px; padding: 20px; text-align:center; color: var(--muted); cursor:pointer; line-height: 1.55; }
   .drop:hover { border-color: var(--accent); color: var(--text); }
-  .row { display:flex; gap:10px; flex-wrap: wrap; margin-top: 12px; }
+  .row { display:flex; gap:10px; flex-wrap: wrap; margin-top: 12px; align-items:center; }
   button.act { background: var(--accent); color:#241a05; border:0; border-radius: 10px; padding: 12px 17px; font-size: 15px; font-weight: 700; cursor:pointer; }
   button.ghost { background: transparent; color: var(--text); border:1px solid var(--line); border-radius: 10px; padding: 11px 15px; font-size: 14.5px; font-weight: 600; cursor:pointer; }
+  button.ghost.on { background: var(--accent); color:#241a05; border-color: var(--accent); }
   canvas.stage { width: 100%; border-radius: 10px; display:block; background:#fff; }
   .stepnum { display:inline-block; background: var(--accent); color:#241a05; font-weight: 800; border-radius: 999px; width: 28px; height: 28px; line-height: 28px; text-align:center; margin-right: 8px; }
   h3 { margin: 2px 0 8px; font-size: 19px; }
@@ -32,6 +32,17 @@
   .how b { color: var(--text); }
   .note { color: var(--muted); font-size: 13.5px; line-height: 1.65; }
   .hidden { display:none; }
+  .tabs { display:flex; gap:8px; flex-wrap:wrap; margin-top:4px; }
+  .tabs button { background: transparent; color: var(--text); border:1px solid var(--line); border-radius: 999px; padding: 9px 14px; font-size: 14px; font-weight: 600; cursor:pointer; }
+  .tabs button.on { background: var(--accent); color:#241a05; border-color: var(--accent); }
+  .modebar { display:flex; gap:10px; }
+  .modebar button { flex:1; padding: 14px 10px; font-size: 15.5px; }
+  select { background: var(--bg); color: var(--text); border:1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 14.5px; }
+  input[type=range] { accent-color: var(--accent); width: 130px; }
+  .timer { font-size: 26px; font-weight: 800; letter-spacing: .02em; }
+  .vstrip { display:flex; gap:6px; margin-top:10px; }
+  .vstrip div { flex:1; height: 22px; border-radius: 6px; border:1px solid var(--line); }
+  .vstrip span { display:block; text-align:center; font-size:11.5px; color:var(--muted); margin-top:4px; }
 </style>
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -41,7 +52,7 @@
 <body>
 <div class="wrap">
   <h1>PicToDraw</h1>
-  <p class="tag">Upload any picture and get a simple drawing tutorial — three steps, black outline on white, just like a tutorial book: <b>basic shapes → outline → final drawing</b>.</p>
+  <p class="tag">Upload any picture and learn to draw it — two ways. The <b>Quick guide</b>: three simple steps. Or the <b>Studio method</b>: the six stages art schools and animators actually use, with the tools they use.</p>
   <img class="hero-img" src="banner.png" alt="PicToDraw — turn any photo into a drawing lesson">
 
   <div class="card">
@@ -57,36 +68,105 @@
   </div>
 
   <div class="card">
-    <h3><span class="stepnum">1</span>Start with basic shapes</h3>
-    <canvas class="stage" id="cvStep1" width="720" height="540"></canvas>
-    <p class="how">Every picture is made of simple shapes — <b>circles, ovals, triangles and rectangles</b>. This step shows your picture boiled down to its biggest shapes. <b>Copy just these shapes lightly</b> on your paper first. Get them in the right places and the rest is easy.</p>
-    <div class="row"><button class="ghost" data-dl="cvStep1">Download step 1 (PNG)</button></div>
+    <div class="modebar">
+      <button class="ghost on" id="modeQuick">⚡ Quick guide — 3 steps</button>
+      <button class="ghost" id="modeStudio">🎓 Studio method — 6 stages</button>
+    </div>
+    <p class="note" id="modeNote" style="margin:12px 0 0">The fast version: shapes, outline, done. Best for a first drawing.</p>
   </div>
 
-  <div class="card">
-    <h3><span class="stepnum">2</span>Sketch the outline</h3>
-    <canvas class="stage" id="cvStep2" width="720" height="540"></canvas>
-    <p class="how">Now draw the <b>main outline</b> over your shapes — only the big lines, nothing small yet. Keep your pencil <b>light</b> so mistakes rub out easily. This is a sketch, it's allowed to be messy.</p>
-    <div class="row"><button class="ghost" data-dl="cvStep2">Download step 2 (PNG)</button></div>
+  <!-- ================= QUICK GUIDE ================= -->
+  <div id="quickSection">
+    <div class="card">
+      <h3><span class="stepnum">1</span>Start with basic shapes</h3>
+      <canvas class="stage" id="cvStep1" width="720" height="540"></canvas>
+      <p class="how">Every picture is made of simple shapes — <b>circles, ovals, triangles and rectangles</b>. This step shows your picture boiled down to its biggest shapes. <b>Copy just these shapes lightly</b> on your paper first. Get them in the right places and the rest is easy.</p>
+      <div class="row"><button class="ghost" data-dl="cvStep1">Download step 1 (PNG)</button></div>
+    </div>
+
+    <div class="card">
+      <h3><span class="stepnum">2</span>Sketch the outline</h3>
+      <canvas class="stage" id="cvStep2" width="720" height="540"></canvas>
+      <p class="how">Now draw the <b>main outline</b> over your shapes — only the big lines, nothing small yet. Keep your pencil <b>light</b> so mistakes rub out easily. This is a sketch, it's allowed to be messy.</p>
+      <div class="row"><button class="ghost" data-dl="cvStep2">Download step 2 (PNG)</button></div>
+    </div>
+
+    <div class="card">
+      <h3><span class="stepnum">3</span>Finish the drawing</h3>
+      <canvas class="stage" id="cvStep3" width="720" height="540"></canvas>
+      <p class="how">Last step: follow the <b>full outline with all the details</b> — eyes, patterns, textures, the small lines. Darken the lines you want to keep, rub out the light guide lines from steps 1 and 2… and sign your name. <b>You drew that.</b></p>
+      <div class="row"><button class="ghost" data-dl="cvStep3">Download step 3 (PNG)</button></div>
+    </div>
+
+    <div class="card">
+      <h3><span class="stepnum">📄</span>Tutorial sheet — all 3 steps on one page</h3>
+      <canvas class="stage" id="cvSheet" width="720" height="900"></canvas>
+      <p class="how">The whole tutorial on <b>one white page</b>, ready to print and draw along with.</p>
+      <div class="row"><button class="act" id="btnSheet">Download the full tutorial sheet (PNG)</button></div>
+    </div>
   </div>
 
-  <div class="card">
-    <h3><span class="stepnum">3</span>Finish the drawing</h3>
-    <canvas class="stage" id="cvStep3" width="720" height="540"></canvas>
-    <p class="how">Last step: follow the <b>full outline with all the details</b> — eyes, patterns, textures, the small lines. Darken the lines you want to keep, rub out the light guide lines from steps 1 and 2… and sign your name. <b>You drew that.</b></p>
-    <div class="row"><button class="ghost" data-dl="cvStep3">Download step 3 (PNG)</button></div>
+  <!-- ================= STUDIO METHOD ================= -->
+  <div id="studioSection" class="hidden">
+    <div class="card">
+      <div class="tabs" id="stageTabs"></div>
+      <h3 style="margin-top:14px"><span class="stepnum" id="stNum">1</span><span id="stName">Block-in</span></h3>
+      <canvas class="stage" id="cvStudio" width="720" height="540"></canvas>
+      <p class="how" id="stHow"></p>
+      <div class="vstrip hidden" id="vstrip">
+        <div><div style="background:#ffffff"></div><span>1 · paper</span></div>
+        <div><div style="background:#c9c9c9"></div><span>2 · light</span></div>
+        <div><div style="background:#7d7d7d"></div><span>3 · mid</span></div>
+        <div><div style="background:#1c1c1c"></div><span>4 · dark</span></div>
+      </div>
+      <div class="row">
+        <label class="note">Grid
+          <select id="gridSel">
+            <option value="0">Off</option>
+            <option value="3">3 × 3</option>
+            <option value="4">4 × 4</option>
+            <option value="6">6 × 6</option>
+          </select>
+        </label>
+        <button class="ghost" id="btnFlip">↔ Flip check</button>
+        <label class="note">Onion skin <input type="range" id="onion" min="0" max="70" value="0"> <span id="onionVal">0%</span></label>
+      </div>
+      <div class="row">
+        <button class="ghost" id="btnStageDl">Download this stage (PNG)</button>
+        <button class="ghost" id="btnPlay">▶ Play the build-up</button>
+      </div>
+      <p class="note">The <b style="color:var(--text)">grid</b> is the classic transfer trick — draw the same grid lightly on your paper and copy square by square. <b style="color:var(--text)">Flip</b> mirrors the stage: artists and animators flip their work to spot wonky proportions with fresh eyes. <b style="color:var(--text)">Onion skin</b> fades your photo over the stage, the animator's way of checking a drawing against the one beneath it.</p>
+    </div>
+
+    <div class="card">
+      <h3><span class="stepnum">⏱</span>Timed practice</h3>
+      <p class="how">How the free practice sites (Line of Action, Quickposes) run a class: <b>short timed stages that build up</b>, no pausing to perfect one step. Pick a session length — PicToDraw walks you through all six stages on the clock, like an animation class moving from keys to finish.</p>
+      <div class="row">
+        <select id="practiceLen">
+          <option value="600">10 minutes</option>
+          <option value="1200" selected>20 minutes</option>
+          <option value="1800">30 minutes</option>
+        </select>
+        <button class="act" id="btnPractice">Start practice</button>
+        <button class="ghost hidden" id="btnPracticePause">Pause</button>
+        <button class="ghost hidden" id="btnPracticeStop">Stop</button>
+      </div>
+      <p class="timer hidden" id="practiceTimer">00:00</p>
+      <p class="how hidden" id="practiceStage"></p>
+    </div>
+
+    <div class="card">
+      <h3><span class="stepnum">📄</span>Studio sheet — all 6 stages on one page</h3>
+      <canvas class="stage" id="cvStudioSheet" width="720" height="900"></canvas>
+      <p class="how">The full method on <b>one white page</b>, ready to print and draw along with.</p>
+      <div class="row"><button class="act" id="btnStudioSheet">Download the studio sheet (PNG)</button></div>
+    </div>
   </div>
 
-  <div class="card">
-    <h3><span class="stepnum">📄</span>Tutorial sheet — all 3 steps on one page</h3>
-    <canvas class="stage" id="cvSheet" width="720" height="900"></canvas>
-    <p class="how">The whole tutorial on <b>one white page</b>, ready to print and draw along with.</p>
-    <div class="row"><button class="act" id="btnSheet">Download the full tutorial sheet (PNG)</button></div>
-  </div>
-
-  <p class="note" style="margin-top:18px">PicToDraw is a static page: no uploads, no accounts, no tracking — all processing happens in your browser. Built by Bangees.</p>
+  <p class="note" style="margin-top:18px">Honest note: PicToDraw builds these stages from your photo with classic drawing techniques — big-shape simplification, light/shadow masses, edge finding, value grouping and hatching. It is a simplification of your picture, not an artist "seeing" it, and the shape map is a guide to break the subject down, not a tracing. No uploads, no accounts, no tracking — all processing happens in your browser. Built by Bangees.</p>
 </div>
 
+<script src="studio-helpers.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const MAX = 880;
@@ -122,7 +202,7 @@ function makeSample() {
   return c;
 }
 
-// ---------- pipeline ----------
+// ---------- shared image plumbing ----------
 function setSource(s) {
   src = s;
   const sw = s.naturalWidth || s.width, sh = s.naturalHeight || s.height;
@@ -130,13 +210,15 @@ function setSource(s) {
   W = Math.round(sw * scale); H = Math.round(sh * scale);
   work.width = W; work.height = H;
   wg.drawImage(s, 0, 0, W, H);
+  studioImgs = {};
   renderAll();
+  renderStudio();
 }
 // Sobel edge detection: source canvas -> black lines on plain white
 function edgeOf(sourceCanvas, t) {
   const sc = sourceCanvas.getContext("2d", { willReadFrequently: true });
   const d = sc.getImageData(0, 0, W, H).data, gray = new Float32Array(W * H);
-  for (let i = 0; i < W * H; i++) gray[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+  for (let i = 0; i < W * H; i++) gray[i] = lum(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]);
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const g = cv.getContext("2d"), out = g.createImageData(W, H);
   for (let i = 0; i < W * H; i++) { const o = i * 4; out.data[o] = out.data[o + 1] = out.data[o + 2] = 255; out.data[o + 3] = 255; }
@@ -150,7 +232,6 @@ function edgeOf(sourceCanvas, t) {
   return cv;
 }
 function shapesCanvas() {
-  // the photo reduced to big blocky shapes (offscreen), the basis for step 1
   const tiny = document.createElement("canvas"); const cells = 26;
   tiny.width = cells; tiny.height = Math.max(8, Math.round(cells * H / W));
   tiny.getContext("2d").drawImage(work, 0, 0, tiny.width, tiny.height);
@@ -160,7 +241,33 @@ function shapesCanvas() {
   return big;
 }
 function show(cv, img) { cv.width = W; cv.height = H; cv.getContext("2d").drawImage(img, 0, 0); }
+function grayOf(canvas) {
+  const d = canvas.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, W, H).data;
+  const gray = new Float32Array(W * H);
+  for (let i = 0; i < W * H; i++) gray[i] = lum(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]);
+  return gray;
+}
+function blurredCanvas(factor) {
+  const tw = Math.max(4, Math.round(W / factor)), th = Math.max(4, Math.round(H / factor));
+  const tiny = document.createElement("canvas"); tiny.width = tw; tiny.height = th;
+  tiny.getContext("2d").drawImage(work, 0, 0, tw, th);
+  const big = document.createElement("canvas"); big.width = W; big.height = H;
+  const g = big.getContext("2d"); g.imageSmoothingEnabled = true;
+  g.drawImage(tiny, 0, 0, W, H);
+  return big;
+}
+function canvasFromGray(fn) {
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const g = cv.getContext("2d"), out = g.createImageData(W, H);
+  for (let i = 0; i < W * H; i++) {
+    const c = fn(i), o = i * 4;
+    out.data[o] = c[0]; out.data[o + 1] = c[1]; out.data[o + 2] = c[2]; out.data[o + 3] = 255;
+  }
+  g.putImageData(out, 0, 0);
+  return cv;
+}
 
+/* ================= QUICK GUIDE (unchanged pipeline) ================= */
 let stepImgs = [];
 function renderAll() {
   if (!src) return;
@@ -168,22 +275,225 @@ function renderAll() {
   show($("cvStep1"), stepImgs[0]);
   show($("cvStep2"), stepImgs[1]);
   show($("cvStep3"), stepImgs[2]);
-  buildSheet();
+  buildSheet($("cvSheet"), stepImgs, ["STEP 1 — BASIC SHAPES", "STEP 2 — SKETCH THE OUTLINE", "STEP 3 — FINAL DRAWING"]);
 }
-function buildSheet() {
-  const titles = ["STEP 1 — BASIC SHAPES", "STEP 2 — SKETCH THE OUTLINE", "STEP 3 — FINAL DRAWING"];
-  const bar = 46, sheet = $("cvSheet");
-  sheet.width = W; sheet.height = stepImgs.length * (H + bar) + 16;
+function buildSheet(sheet, imgs, titles) {
+  if (!imgs.length) return;
+  const bar = 46;
+  sheet.width = W; sheet.height = imgs.length * (H + bar) + 16;
   const g = sheet.getContext("2d");
   g.fillStyle = "#fff"; g.fillRect(0, 0, sheet.width, sheet.height);
   g.fillStyle = "#111"; g.font = "bold 24px sans-serif"; g.textBaseline = "middle";
-  stepImgs.forEach((p, i) => {
+  imgs.forEach((p, i) => {
     const y = 8 + i * (H + bar);
     g.fillText(titles[i], 6, y + bar / 2);
     g.drawImage(p, 0, y + bar);
     g.strokeStyle = "#111"; g.lineWidth = 2; g.strokeRect(1, y + bar + 1, W - 2, H - 2);
   });
 }
+
+/* ================= STUDIO METHOD ================= */
+const STAGE_HOW = {
+  blockin: "Big shapes first. Squint at your photo until the details melt away — what remains is this. <b>Draw only these pale masses</b>, with straight, light lines. No curves, no details — art schools ban them at this stage on purpose: proportions first, everything else later.",
+  notan: "Light versus shadow, nothing in between. Artists call this the <b>notan</b> — if the picture still reads clearly in pure black and white, its structure is strong. <b>Lightly shade in the whole shadow family</b> as one connected mass.",
+  shapemap: "Every subject breaks down into simple shapes — circles, ovals, boxes, wedges. This map flattens your photo into its biggest shape regions, construction-pencil style. <b>Sketch each region as the simplest shape that fits it</b>, drawing through the overlaps like an animator building a character from forms.",
+  contour: "Now the outline. <b>Draw the contour over your shapes</b>, following the edges where shapes meet. Keep the line light and continuous and resist small details — a clean silhouette is the goal of this stage.",
+  values: "Four values only: paper white, light, mid, dark. <b>Match every area of your drawing to one of the four</b> on the scale below. Getting the values right does more for a drawing than any amount of careful line work.",
+  finish: "Shade with <b>hatching</b> — pencil lines that follow the form. Light areas get one direction of lines, mid-tones get a crossed layer, the deepest shadows get a third. Darken the lines you want to keep, rub out the guides… and sign it."
+};
+const SHAPE_TINTS = [[247, 243, 234], [219, 228, 240], [179, 197, 218], [126, 151, 181], [61, 90, 118]];
+let studioImgs = {};
+let curStage = 0, flipped = false, playing = null;
+
+function studioStage(id) {
+  if (studioImgs[id]) return studioImgs[id];
+  let cv;
+  if (id === "blockin") {
+    const gray = grayOf(blurredCanvas(6));
+    cv = canvasFromGray((i) => { const v = Math.round(150 + levelGray(posterIndex(gray[i], 4), 4) * 0.41); return [v, v, v]; });
+  } else if (id === "notan") {
+    const gray = grayOf(work), hist = new Array(256).fill(0);
+    for (let i = 0; i < gray.length; i++) hist[Math.max(0, Math.min(255, Math.round(gray[i])))]++;
+    const t = medianFromHist(hist, gray.length);
+    cv = canvasFromGray((i) => { const v = gray[i] < t ? 25 : 255; return [v, v, v]; });
+  } else if (id === "shapemap") {
+    const gray = grayOf(blurredCanvas(3));
+    const band = new Uint8Array(W * H);
+    for (let i = 0; i < band.length; i++) band[i] = posterIndex(gray[i], 5);
+    cv = canvasFromGray((i) => {
+      const x = i % W, y = (i / W) | 0;
+      const edge = (x + 1 < W && band[i + 1] !== band[i]) || (y + 1 < H && band[i + W] !== band[i]);
+      if (edge) return [30, 42, 56];
+      const t = SHAPE_TINTS[band[i]]; return [t[0], t[1], t[2]];
+    });
+  } else if (id === "contour") {
+    cv = edgeOf(work, 60);
+  } else if (id === "values") {
+    const gray = grayOf(work);
+    cv = canvasFromGray((i) => { const v = levelGray(posterIndex(gray[i], 4), 4); return [v, v, v]; });
+  } else if (id === "finish") {
+    cv = hatchCanvas();
+  }
+  studioImgs[id] = cv;
+  return cv;
+}
+function hatchCanvas() {
+  const gray = grayOf(blurredCanvas(2));
+  const band = new Uint8Array(W * H);
+  for (let i = 0; i < band.length; i++) band[i] = posterIndex(gray[i], 4);
+  const out = document.createElement("canvas"); out.width = W; out.height = H;
+  const g = out.getContext("2d");
+  g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
+  const layers = [
+    (x, y) => (x + y) % 8 < 1.6,          // diagonal ↘
+    (x, y) => (x - y + H * 2) % 8 < 1.6,  // diagonal ↙
+    (x, y) => y % 7 < 1.6                  // horizontal
+  ];
+  // paint layer by layer through per-band masks
+  for (let L = 0; L < 3; L++) {
+    const mask = document.createElement("canvas"); mask.width = W; mask.height = H;
+    const mg = mask.getContext("2d"), img = mg.createImageData(W, H);
+    for (let i = 0; i < band.length; i++) {
+      if (hatchCount(band[i], 4) <= L) continue;
+      const x = i % W, y = (i / W) | 0;
+      if (!layers[L](x, y)) continue;
+      const o = i * 4;
+      img.data[o] = img.data[o + 1] = img.data[o + 2] = 25; img.data[o + 3] = 255;
+    }
+    mg.putImageData(img, 0, 0);
+    g.drawImage(mask, 0, 0);
+  }
+  return out;
+}
+
+function paintStudio() {
+  const stage = STUDIO_STAGES[curStage];
+  const cv = $("cvStudio");
+  cv.width = W; cv.height = H;
+  const g = cv.getContext("2d");
+  g.drawImage(studioStage(stage.id), 0, 0);
+  const onion = Number($("onion").value);
+  if (onion > 0) { g.globalAlpha = onion / 100; g.drawImage(work, 0, 0); g.globalAlpha = 1; }
+  const n = Number($("gridSel").value);
+  if (n > 0) {
+    g.strokeStyle = "rgba(37,99,235,.55)"; g.lineWidth = 1.4;
+    gridFractions(n).forEach((f) => {
+      g.beginPath(); g.moveTo(f * W, 0); g.lineTo(f * W, H); g.stroke();
+      g.beginPath(); g.moveTo(0, f * H); g.lineTo(W, f * H); g.stroke();
+    });
+    g.strokeStyle = "rgba(37,99,235,.9)"; g.lineWidth = 2.4; g.strokeRect(1, 1, W - 2, H - 2);
+  }
+  cv.style.transform = flipped ? "scaleX(-1)" : "";
+  $("stNum").textContent = curStage + 1;
+  $("stName").textContent = stage.name;
+  $("stHow").innerHTML = STAGE_HOW[stage.id];
+  $("vstrip").classList.toggle("hidden", stage.id !== "values");
+  document.querySelectorAll("#stageTabs button").forEach((b, i) => b.classList.toggle("on", i === curStage));
+}
+function renderStudio() {
+  if (!src) return;
+  paintStudio();
+  const imgs = STUDIO_STAGES.map((s) => studioStage(s.id));
+  buildSheet($("cvStudioSheet"), imgs, STUDIO_STAGES.map((s, i) => "STAGE " + (i + 1) + " — " + s.name.toUpperCase()));
+}
+function setStage(i) { curStage = Math.max(0, Math.min(STUDIO_STAGES.length - 1, i)); paintStudio(); }
+
+// build-up player (the animator's pose-to-pose pass)
+$("btnPlay").onclick = () => {
+  if (playing) { clearInterval(playing); playing = null; $("btnPlay").textContent = "▶ Play the build-up"; return; }
+  $("btnPlay").textContent = "⏸ Stop the build-up";
+  playing = setInterval(() => setStage((curStage + 1) % STUDIO_STAGES.length), 1600);
+};
+
+// timed practice (Line of Action-style class)
+let practice = null, practiceTick = null, audioCtx = null;
+function beep(times) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    for (let k = 0; k < times; k++) {
+      const o = audioCtx.createOscillator(), gn = audioCtx.createGain();
+      o.frequency.value = 880; o.connect(gn); gn.connect(audioCtx.destination);
+      const t0 = audioCtx.currentTime + k * 0.25;
+      gn.gain.setValueAtTime(0.15, t0); gn.gain.exponentialRampToValueAtTime(0.001, t0 + 0.18);
+      o.start(t0); o.stop(t0 + 0.2);
+    }
+  } catch (e) { /* sound is a bonus, never a blocker */ }
+}
+function fmt(s) { return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(Math.ceil(s % 60) % 60).padStart(2, "0"); }
+function practiceShow() {
+  const item = practice.schedule[practice.idx];
+  setStage(STUDIO_STAGES.findIndex((s) => s.id === item.id));
+  $("practiceStage").textContent = "Stage " + (practice.idx + 1) + " of " + practice.schedule.length + " — " + item.name + ". Pencils moving: when the timer ends, move on, finished or not.";
+  $("practiceTimer").textContent = fmt(item.left);
+}
+function practiceStop(done) {
+  if (practiceTick) clearInterval(practiceTick);
+  practiceTick = null; practice = null;
+  $("btnPractice").classList.remove("hidden");
+  $("btnPracticePause").classList.add("hidden");
+  $("btnPracticeStop").classList.add("hidden");
+  if (done) { $("practiceStage").textContent = "Session complete 🎉 Six stages, one drawing — that is a full class."; beep(3); }
+  else { $("practiceTimer").classList.add("hidden"); $("practiceStage").classList.add("hidden"); }
+}
+$("btnPractice").onclick = () => {
+  const total = Number($("practiceLen").value);
+  practice = { schedule: practiceSchedule(total).map((s) => ({ ...s, left: s.seconds })), idx: 0, paused: false };
+  $("btnPractice").classList.add("hidden");
+  $("btnPracticePause").classList.remove("hidden");
+  $("btnPracticeStop").classList.remove("hidden");
+  $("practiceTimer").classList.remove("hidden");
+  $("practiceStage").classList.remove("hidden");
+  practiceShow(); beep(1);
+  practiceTick = setInterval(() => {
+    if (!practice || practice.paused) return;
+    const item = practice.schedule[practice.idx];
+    item.left -= 0.25;
+    if (item.left <= 0) {
+      practice.idx++;
+      if (practice.idx >= practice.schedule.length) { practiceStop(true); return; }
+      beep(2); practiceShow(); return;
+    }
+    $("practiceTimer").textContent = fmt(item.left);
+  }, 250);
+};
+$("btnPracticePause").onclick = () => {
+  if (!practice) return;
+  practice.paused = !practice.paused;
+  $("btnPracticePause").textContent = practice.paused ? "Resume" : "Pause";
+};
+$("btnPracticeStop").onclick = () => practiceStop(false);
+
+// ---------- mode toggle ----------
+function setMode(studio) {
+  $("quickSection").classList.toggle("hidden", studio);
+  $("studioSection").classList.toggle("hidden", !studio);
+  $("modeQuick").classList.toggle("on", !studio);
+  $("modeStudio").classList.toggle("on", studio);
+  $("modeNote").textContent = studio
+    ? "The full method art schools teach: block-in, notan, shape map, contour, values, hatching — with grid, flip and onion-skin tools and timed practice."
+    : "The fast version: shapes, outline, done. Best for a first drawing.";
+  if (studio) paintStudio();
+}
+$("modeQuick").onclick = () => setMode(false);
+$("modeStudio").onclick = () => setMode(true);
+
+// ---------- studio controls ----------
+const tabsBox = $("stageTabs");
+STUDIO_STAGES.forEach((s, i) => {
+  const b = document.createElement("button");
+  b.textContent = (i + 1) + " · " + s.name;
+  b.onclick = () => { if (playing) $("btnPlay").onclick(); setStage(i); };
+  tabsBox.appendChild(b);
+});
+$("gridSel").onchange = paintStudio;
+$("onion").oninput = () => { $("onionVal").textContent = $("onion").value + "%"; paintStudio(); };
+$("btnFlip").onclick = () => { flipped = !flipped; $("btnFlip").classList.toggle("on", flipped); paintStudio(); };
+$("btnStageDl").onclick = () => {
+  const a = document.createElement("a");
+  a.download = "pictodraw-stage-" + (curStage + 1) + "-" + STUDIO_STAGES[curStage].id + ".png";
+  a.href = studioStage(STUDIO_STAGES[curStage].id).toDataURL("image/png"); a.click();
+};
+$("btnStudioSheet").onclick = () => { const a = document.createElement("a"); a.download = "pictodraw-studio-sheet.png"; a.href = $("cvStudioSheet").toDataURL("image/png"); a.click(); };
 
 // ---------- inputs ----------
 function loadFile(f) { if (!f) return; const img = new Image(); img.onload = () => setSource(img); img.src = URL.createObjectURL(f); }
@@ -196,7 +506,7 @@ $("drop").ondragover = (e) => e.preventDefault();
 $("drop").ondrop = (e) => { e.preventDefault(); loadFile(e.dataTransfer.files[0]); };
 $("btnSample").onclick = () => setSource(makeSample());
 
-// ---------- downloads ----------
+// ---------- downloads (quick) ----------
 document.querySelectorAll("[data-dl]").forEach(b => b.onclick = () => {
   const a = document.createElement("a");
   a.download = b.dataset.dl.replace("cv", "pictodraw-").toLowerCase() + ".png";
