@@ -14,9 +14,22 @@ Each step is a black-on-white line drawing (Sobel edge detection) with a short, 
 
 A programmatically drawn sample cat is loaded by default so the page works the moment it opens.
 
+## v2 — the Studio method (added 2026-12-07)
+
+At the owner's request, PicToDraw now also teaches the way art schools, tutorial platforms and animation studios actually work. The Quick guide stays exactly as it was; a mode toggle adds the **Studio method** — six stages, each computed differently, following the classical sequence (atelier block-in → notan → construction → contour → values → rendering):
+
+1. **Block-in** — the photo blurred and grouped into pale masses: proportions and big shapes only.
+2. **Notan** — a strict two-value split (light family vs shadow family) at the photo's median brightness.
+3. **Shape map** — the photo flattened into its biggest shape regions in construction-pencil tints, with region boundaries drawn — a simplification guide, honestly labelled as such.
+4. **Contour** — Sobel edge detection: the clean outline drawn over the construction.
+5. **Values** — the photo grouped into a 4-step value scale (paper, light, mid, dark) with the scale shown alongside.
+6. **Finish** — hatching: one line direction for light tones, crossed layers as the shadows deepen.
+
+Studio tools, borrowed from artists' and animators' practice: a **transfer grid** overlay (3×3 / 4×4 / 6×6), a **flip check** (mirror the stage to spot wonky proportions), an **onion-skin slider** (fade the photo over the stage), a **build-up player** that runs the stages in sequence like animation keys, **timed practice** sessions (10/20/30 min split across the stages by weight, Line of Action-style, with stage-change beeps), per-stage PNG downloads and a printable 6-stage studio sheet. Pure stage math lives in `site/studio-helpers.js` and is unit-tested.
+
 ## Design note
 
-An earlier version had five stages (grid method, value/shading study, sliders, beginner/artist modes). Abubakar — the product's owner — asked for it simpler: *"just basic stuff"*, like the cat tutorial. So the grid, the shading stage, the sliders and the modes were removed. The three-step outline progression is the whole product now.
+An earlier version had five stages (grid method, value/shading study, sliders, beginner/artist modes). Abubakar — the product's owner — asked for it simpler: *"just basic stuff"*, like the cat tutorial. So the grid, the shading stage, the sliders and the modes were removed, and the three-step outline progression became the Quick guide. v2 brings the depth back as a separate, optional Studio mode rather than complicating the simple path.
 
 ## Live
 
