@@ -31,7 +31,7 @@
   .how { color: var(--muted); line-height: 1.65; font-size: 14.5px; }
   .how b { color: var(--text); }
   .note { color: var(--muted); font-size: 13.5px; line-height: 1.65; }
-  .hidden { display:none; }
+  .hidden { display:none !important; }
   .tabs { display:flex; gap:8px; flex-wrap:wrap; margin-top:4px; }
   .tabs button { background: transparent; color: var(--text); border:1px solid var(--line); border-radius: 999px; padding: 9px 14px; font-size: 14px; font-weight: 600; cursor:pointer; }
   .tabs button.on { background: var(--accent); color:#241a05; border-color: var(--accent); }
@@ -44,6 +44,15 @@
   .vstrip div { flex:1; height: 22px; border-radius: 6px; border:1px solid var(--line); }
   .vstrip span { display:block; text-align:center; font-size:11.5px; color:var(--muted); margin-top:4px; }
 
+  .ic{flex:none;vertical-align:-.22em}
+  .brand{display:flex;gap:14px;align-items:center}.brand-tile{width:54px;height:54px;border-radius:17px;display:grid;place-items:center;color:#241a05;background:linear-gradient(145deg,#ffd166,#f0a832 55%,#e88ca0);box-shadow:0 14px 30px rgba(240,168,50,.25)}
+  button{display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .18s,border-color .18s,background .18s}button:hover{transform:translateY(-1px)}button:focus-visible,select:focus-visible,input:focus-visible,.drop:focus-visible{outline:3px solid rgba(240,168,50,.55);outline-offset:2px}
+  .card{box-shadow:0 18px 42px rgba(0,0,0,.22);animation:rise .45s ease both}@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .drop .drop-ic{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 10px;border-radius:18px;background:rgba(240,168,50,.13);color:var(--accent)}
+  .stepnum{display:inline-grid;place-items:center}.stepnum .ic{vertical-align:0}
+  .tabs button .ic{color:var(--accent)}.tabs button.on .ic{color:#241a05}
+  .privacy{display:flex;gap:8px;align-items:flex-start}.privacy .ic{color:var(--accent);margin-top:2px}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
   /* Responsive pass: mobile / tablet / desktop */
   img,canvas{max-width:100%;height:auto}
   button.act,button.ghost{min-height:46px}
@@ -65,26 +74,26 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>PicToDraw</h1>
+  <div class="brand"><span class="brand-tile" data-icon="pencil" data-icon-size="30"></span><h1>PicToDraw</h1></div>
   <p class="tag">Upload any picture and learn to draw it — two ways. The <b>Quick guide</b>: three simple steps. Or the <b>Studio method</b>: the six stages art schools and animators actually use, with the tools they use.</p>
   <img class="hero-img" src="banner.png" alt="PicToDraw — turn any photo into a drawing lesson">
 
   <div class="card">
-    <div class="drop" id="drop">Tap to upload a picture, or drag & drop it here<br><small>a person, a pet, an object, a place — anything you want to draw</small></div>
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Upload a picture"><span class="drop-ic" data-icon="image" data-icon-size="30"></span>Tap to upload a picture, or drag & drop it here<br><small>a person, a pet, an object, a place — anything you want to draw</small></div>
     <input type="file" id="file" accept="image/*" class="hidden">
     <input type="file" id="cam" accept="image/*" capture="environment" class="hidden">
     <div class="row">
-      <button class="act" id="btnUpload">Upload a picture</button>
-      <button class="ghost" id="btnCamera">📷 Take a photo</button>
-      <button class="ghost" id="btnSample">Try the sample cat</button>
+      <button class="act" id="btnUpload"><span data-icon="upload" data-icon-size="18"></span>Upload a picture</button>
+      <button class="ghost" id="btnCamera"><span data-icon="camera" data-icon-size="18"></span>Take a photo</button>
+      <button class="ghost" id="btnSample"><span data-icon="paw" data-icon-size="18"></span>Try the sample cat</button>
     </div>
-    <p class="note" style="margin-top:12px">Everything is processed on your device — your photo never leaves it.</p>
+    <p class="note privacy" style="margin-top:12px"><span data-icon="lock" data-icon-size="17"></span><span>Everything is processed on your device — your photo never leaves it.</span></p>
   </div>
 
   <div class="card">
     <div class="modebar">
-      <button class="ghost on" id="modeQuick">⚡ Quick guide — 3 steps</button>
-      <button class="ghost" id="modeStudio">🎓 Studio method — 6 stages</button>
+      <button class="ghost on" id="modeQuick"><span data-icon="bolt" data-icon-size="18"></span>Quick guide — 3 steps</button>
+      <button class="ghost" id="modeStudio"><span data-icon="gradCap" data-icon-size="19"></span>Studio method — 6 stages</button>
     </div>
     <p class="note" id="modeNote" style="margin:12px 0 0">The fast version: shapes, outline, done. Best for a first drawing.</p>
   </div>
@@ -95,28 +104,28 @@
       <h3><span class="stepnum">1</span>Start with basic shapes</h3>
       <canvas class="stage" id="cvStep1" width="720" height="540"></canvas>
       <p class="how">Every picture is made of simple shapes — <b>circles, ovals, triangles and rectangles</b>. This step shows your picture boiled down to its biggest shapes. <b>Copy just these shapes lightly</b> on your paper first. Get them in the right places and the rest is easy.</p>
-      <div class="row"><button class="ghost" data-dl="cvStep1">Download step 1 (PNG)</button></div>
+      <div class="row"><button class="ghost" data-dl="cvStep1"><span data-icon="download" data-icon-size="17"></span>Download step 1 (PNG)</button></div>
     </div>
 
     <div class="card">
       <h3><span class="stepnum">2</span>Sketch the outline</h3>
       <canvas class="stage" id="cvStep2" width="720" height="540"></canvas>
       <p class="how">Now draw the <b>main outline</b> over your shapes — only the big lines, nothing small yet. Keep your pencil <b>light</b> so mistakes rub out easily. This is a sketch, it's allowed to be messy.</p>
-      <div class="row"><button class="ghost" data-dl="cvStep2">Download step 2 (PNG)</button></div>
+      <div class="row"><button class="ghost" data-dl="cvStep2"><span data-icon="download" data-icon-size="17"></span>Download step 2 (PNG)</button></div>
     </div>
 
     <div class="card">
       <h3><span class="stepnum">3</span>Finish the drawing</h3>
       <canvas class="stage" id="cvStep3" width="720" height="540"></canvas>
       <p class="how">Last step: follow the <b>full outline with all the details</b> — eyes, patterns, textures, the small lines. Darken the lines you want to keep, rub out the light guide lines from steps 1 and 2… and sign your name. <b>You drew that.</b></p>
-      <div class="row"><button class="ghost" data-dl="cvStep3">Download step 3 (PNG)</button></div>
+      <div class="row"><button class="ghost" data-dl="cvStep3"><span data-icon="download" data-icon-size="17"></span>Download step 3 (PNG)</button></div>
     </div>
 
     <div class="card">
-      <h3><span class="stepnum">📄</span>Tutorial sheet — all 3 steps on one page</h3>
+      <h3><span class="stepnum"><span data-icon="sheet" data-icon-size="17"></span></span>Tutorial sheet — all 3 steps on one page</h3>
       <canvas class="stage" id="cvSheet" width="720" height="900"></canvas>
       <p class="how">The whole tutorial on <b>one white page</b>, ready to print and draw along with.</p>
-      <div class="row"><button class="act" id="btnSheet">Download the full tutorial sheet (PNG)</button></div>
+      <div class="row"><button class="act" id="btnSheet"><span data-icon="download" data-icon-size="17"></span>Download the full tutorial sheet (PNG)</button></div>
     </div>
   </div>
 
@@ -134,7 +143,7 @@
         <div><div style="background:#1c1c1c"></div><span>4 · dark</span></div>
       </div>
       <div class="row">
-        <label class="note">Grid
+        <label class="note"><span data-icon="grid" data-icon-size="17"></span> Grid
           <select id="gridSel">
             <option value="0">Off</option>
             <option value="3">3 × 3</option>
@@ -142,18 +151,18 @@
             <option value="6">6 × 6</option>
           </select>
         </label>
-        <button class="ghost" id="btnFlip">↔ Flip check</button>
-        <label class="note">Onion skin <input type="range" id="onion" min="0" max="70" value="0"> <span id="onionVal">0%</span></label>
+        <button class="ghost" id="btnFlip"><span data-icon="flip" data-icon-size="17"></span>Flip check</button>
+        <label class="note"><span data-icon="layers" data-icon-size="17"></span> Onion skin <input type="range" id="onion" min="0" max="70" value="0"> <span id="onionVal">0%</span></label>
       </div>
       <div class="row">
-        <button class="ghost" id="btnStageDl">Download this stage (PNG)</button>
-        <button class="ghost" id="btnPlay">▶ Play the build-up</button>
+        <button class="ghost" id="btnStageDl"><span data-icon="download" data-icon-size="17"></span>Download this stage (PNG)</button>
+        <button class="ghost" id="btnPlay"><span data-icon="play" data-icon-size="17"></span>Play the build-up</button>
       </div>
       <p class="note">The <b style="color:var(--text)">grid</b> is the classic transfer trick — draw the same grid lightly on your paper and copy square by square. <b style="color:var(--text)">Flip</b> mirrors the stage: artists and animators flip their work to spot wonky proportions with fresh eyes. <b style="color:var(--text)">Onion skin</b> fades your photo over the stage, the animator's way of checking a drawing against the one beneath it.</p>
     </div>
 
     <div class="card">
-      <h3><span class="stepnum">⏱</span>Timed practice</h3>
+      <h3><span class="stepnum"><span data-icon="timer" data-icon-size="17"></span></span>Timed practice</h3>
       <p class="how">How the free practice sites (Line of Action, Quickposes) run a class: <b>short timed stages that build up</b>, no pausing to perfect one step. Pick a session length — PicToDraw walks you through all six stages on the clock, like an animation class moving from keys to finish.</p>
       <div class="row">
         <select id="practiceLen">
@@ -161,28 +170,30 @@
           <option value="1200" selected>20 minutes</option>
           <option value="1800">30 minutes</option>
         </select>
-        <button class="act" id="btnPractice">Start practice</button>
-        <button class="ghost hidden" id="btnPracticePause">Pause</button>
-        <button class="ghost hidden" id="btnPracticeStop">Stop</button>
+        <button class="act" id="btnPractice"><span data-icon="timer" data-icon-size="18"></span>Start practice</button>
+        <button class="ghost hidden" id="btnPracticePause"><span data-icon="pause" data-icon-size="17"></span>Pause</button>
+        <button class="ghost hidden" id="btnPracticeStop"><span data-icon="stop" data-icon-size="17"></span>Stop</button>
       </div>
       <p class="timer hidden" id="practiceTimer">00:00</p>
       <p class="how hidden" id="practiceStage"></p>
     </div>
 
     <div class="card">
-      <h3><span class="stepnum">📄</span>Studio sheet — all 6 stages on one page</h3>
+      <h3><span class="stepnum"><span data-icon="sheet" data-icon-size="17"></span></span>Studio sheet — all 6 stages on one page</h3>
       <canvas class="stage" id="cvStudioSheet" width="720" height="900"></canvas>
       <p class="how">The full method on <b>one white page</b>, ready to print and draw along with.</p>
-      <div class="row"><button class="act" id="btnStudioSheet">Download the studio sheet (PNG)</button></div>
+      <div class="row"><button class="act" id="btnStudioSheet"><span data-icon="download" data-icon-size="17"></span>Download the studio sheet (PNG)</button></div>
     </div>
   </div>
 
   <p class="note" style="margin-top:18px">Honest note: PicToDraw builds these stages from your photo with classic drawing techniques — big-shape simplification, light/shadow masses, edge finding, value grouping and hatching. It is a simplification of your picture, not an artist "seeing" it, and the shape map is a guide to break the subject down, not a tracing. No uploads, no accounts, no tracking — all processing happens in your browser. Built by Bangees.</p>
 </div>
 
+<script src="icons.js"></script>
 <script src="studio-helpers.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
+PicIcons.hydrate();
 const MAX = 880;
 let src = null;
 let W = 720, H = 540;
@@ -414,8 +425,8 @@ function setStage(i) { curStage = Math.max(0, Math.min(STUDIO_STAGES.length - 1,
 
 // build-up player (the animator's pose-to-pose pass)
 $("btnPlay").onclick = () => {
-  if (playing) { clearInterval(playing); playing = null; $("btnPlay").textContent = "▶ Play the build-up"; return; }
-  $("btnPlay").textContent = "⏸ Stop the build-up";
+  if (playing) { clearInterval(playing); playing = null; $("btnPlay").innerHTML = PicIcons.icon("play",17) + "Play the build-up"; return; }
+  $("btnPlay").innerHTML = PicIcons.icon("pause",17) + "Stop the build-up";
   playing = setInterval(() => setStage((curStage + 1) % STUDIO_STAGES.length), 1600);
 };
 
@@ -446,7 +457,7 @@ function practiceStop(done) {
   $("btnPractice").classList.remove("hidden");
   $("btnPracticePause").classList.add("hidden");
   $("btnPracticeStop").classList.add("hidden");
-  if (done) { $("practiceStage").textContent = "Session complete 🎉 Six stages, one drawing — that is a full class."; beep(3); }
+  if (done) { $("practiceStage").innerHTML = PicIcons.icon("sparkles",19) + " Session complete. Six stages, one drawing — that is a full class."; beep(3); }
   else { $("practiceTimer").classList.add("hidden"); $("practiceStage").classList.add("hidden"); }
 }
 $("btnPractice").onclick = () => {
@@ -473,7 +484,7 @@ $("btnPractice").onclick = () => {
 $("btnPracticePause").onclick = () => {
   if (!practice) return;
   practice.paused = !practice.paused;
-  $("btnPracticePause").textContent = practice.paused ? "Resume" : "Pause";
+  $("btnPracticePause").innerHTML = PicIcons.icon(practice.paused ? "play" : "pause",17) + (practice.paused ? "Resume" : "Pause");
 };
 $("btnPracticeStop").onclick = () => practiceStop(false);
 
@@ -495,7 +506,7 @@ $("modeStudio").onclick = () => setMode(true);
 const tabsBox = $("stageTabs");
 STUDIO_STAGES.forEach((s, i) => {
   const b = document.createElement("button");
-  b.textContent = (i + 1) + " · " + s.name;
+  b.innerHTML = PicIcons.icon({blockin:"blockin",notan:"notan",shapemap:"shapemap",contour:"contour",values:"values",finish:"hatch"}[s.id],17) + (i + 1) + " · " + s.name;
   b.onclick = () => { if (playing) $("btnPlay").onclick(); setStage(i); };
   tabsBox.appendChild(b);
 });
@@ -531,7 +542,8 @@ $("btnSheet").onclick = () => { const a = document.createElement("a"); a.downloa
 setSource(makeSample());
 </script>
 
-<footer class="bangees-more" style="margin-top:44px;background:#081226;color:#e8eefc;padding:22px 16px 26px;text-align:center;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;"><nav style="font-size:15px;line-height:2;"><a href="https://iambangees.github.io/bangees-hub/" style="color:#cfe0ff;text-decoration:none;font-weight:600;">More projects by Bangees →</a></nav></footer>
+<footer class="bangees-more" style="margin-top:44px;background:#081226;color:#e8eefc;padding:22px 16px 26px;text-align:center;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;"><nav style="font-size:15px;line-height:2;"><a href="https://iambangees.github.io/bangees-hub/" style="color:#cfe0ff;text-decoration:none;font-weight:600;">More projects by Bangees</a></nav></footer>
+<script>document.querySelector(".bangees-more a").insertAdjacentHTML("afterbegin", PicIcons.icon("sparkles",16)+" ");document.querySelector(".bangees-more a").insertAdjacentHTML("beforeend", " "+PicIcons.icon("arrow",16));</script>
 <script>if ("serviceWorker" in navigator) { navigator.serviceWorker.register("sw.js").catch(function(){}); }</script>
 </body>
 </html>
