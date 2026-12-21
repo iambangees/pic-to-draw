@@ -544,6 +544,14 @@ setSource(makeSample());
 
 <footer class="bangees-more" style="margin-top:44px;background:#081226;color:#e8eefc;padding:22px 16px 26px;text-align:center;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;"><nav style="font-size:15px;line-height:2;"><a href="https://iambangees.github.io/bangees-hub/" style="color:#cfe0ff;text-decoration:none;font-weight:600;">More projects by Bangees</a></nav></footer>
 <script>document.querySelector(".bangees-more a").insertAdjacentHTML("afterbegin", PicIcons.icon("sparkles",16)+" ");document.querySelector(".bangees-more a").insertAdjacentHTML("beforeend", " "+PicIcons.icon("arrow",16));</script>
-<script>if ("serviceWorker" in navigator) { navigator.serviceWorker.register("sw.js").catch(function(){}); }</script>
+<script>if ("serviceWorker" in navigator) { navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (r) { r.update().catch(function () {}); }).catch(function(){}); }</script>
+<script>
+if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
+  var __hadSW = !!navigator.serviceWorker.controller, __relSW = false;
+  navigator.serviceWorker.addEventListener("controllerchange", function () {
+    if (__hadSW && !__relSW) { __relSW = true; location.reload(); }
+  });
+}
+</script>
 </body>
 </html>
