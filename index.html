@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PicToDraw — turn any photo into a step-by-step drawing tutorial</title>
-<meta name="description" content="Upload any picture and learn to draw it two ways: a simple 3-step Quick guide, or the Studio method real artists use — block-in, notan, shape map, contour, values, hatching — with grid, flip and onion-skin tools and timed practice. Runs entirely in your browser.">
+<meta name="description" content="Upload any picture and learn to draw it two ways: a simple 3-step Quick guide, or the Studio method real artists use — block-in, notan, shape map, contour, values, hatching — with grid, flip and onion-skin tools and timed practice — plus six drawing styles (cross-hatch, stipple, contour lines, value study, ink outline, scribble) with strength and detail controls. Runs entirely in your browser.">
 <meta property="og:title" content="PicToDraw — turn any photo into a drawing tutorial">
 <meta property="og:description" content="Photo in, drawing tutorial out: a quick 3-step guide, or the full studio method — block-in → notan → shapes → contour → values → hatching.">
 <meta property="og:type" content="website">
@@ -66,6 +66,23 @@
   @media (min-width:700px){.wrap{max-width:920px;padding:36px 24px 64px}h1{font-size:clamp(36px,4.5vw,44px)}.tag{max-width:72ch;font-size:17px}.hero-img{max-width:860px;margin-inline:auto}}
   @media (min-width:1024px){.wrap{max-width:1120px}#quickSection{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}#quickSection>.card{margin-top:14px;min-width:0}#studioSection canvas.stage{max-width:860px;margin-inline:auto}}
   @media (max-width:520px){.wrap{padding:20px 12px 44px}.card{padding:14px}.row button{flex:1 1 140px}.modebar button{flex-basis:100%}}
+  /* Drawing styles lab */
+  .stylegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:4px}
+  .stylechip{display:flex;flex-direction:column;align-items:flex-start;gap:5px;text-align:left;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:13px 14px;cursor:pointer;min-height:96px}
+  .stylechip .ic{color:var(--accent)}
+  .stylechip b{font-size:15px}
+  .stylechip small{color:var(--muted);line-height:1.45;font-size:12.5px}
+  .stylechip:hover{border-color:var(--accent)}
+  .stylechip.on{background:var(--accent);color:#241a05;border-color:var(--accent)}
+  .stylechip.on .ic{color:#241a05}
+  .stylechip.on small{color:#5a3d08}
+  .stylechip:focus-visible{outline:3px solid rgba(240,168,50,.55);outline-offset:2px}
+  .sliderrow{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px}
+  .sliderrow label{flex:1 1 200px;display:flex;flex-direction:column;gap:6px;font-size:13.5px;color:var(--muted)}
+  .sliderrow label b{color:var(--text);display:flex;justify-content:space-between}
+  .sliderrow input[type=range]{width:100%}
+  .presetrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+  .presetrow .note{margin-right:2px}
 </style>
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -75,7 +92,7 @@
 <body>
 <div class="wrap">
   <div class="brand"><span class="brand-tile" data-icon="pencil" data-icon-size="30"></span><h1>PicToDraw</h1></div>
-  <p class="tag">Upload any picture and learn to draw it — two ways. The <b>Quick guide</b>: three simple steps. Or the <b>Studio method</b>: the six stages art schools and animators actually use, with the tools they use.</p>
+  <p class="tag">Upload any picture and learn to draw it — two ways. The <b>Quick guide</b>: three simple steps. Or the <b>Studio method</b>: the six stages art schools and animators actually use. Or try <b>Drawing styles</b>: cross-hatch, stipple, contour lines and more, tuned by you.</p>
   <img class="hero-img" src="banner.png" alt="PicToDraw — turn any photo into a drawing lesson">
 
   <div class="card">
@@ -94,6 +111,7 @@
     <div class="modebar">
       <button class="ghost on" id="modeQuick"><span data-icon="bolt" data-icon-size="18"></span>Quick guide — 3 steps</button>
       <button class="ghost" id="modeStudio"><span data-icon="gradCap" data-icon-size="19"></span>Studio method — 6 stages</button>
+      <button class="ghost" id="modeStyles"><span data-icon="palette" data-icon-size="18"></span>Drawing styles — 6 techniques</button>
     </div>
     <p class="note" id="modeNote" style="margin:12px 0 0">The fast version: shapes, outline, done. Best for a first drawing.</p>
   </div>
@@ -186,6 +204,39 @@
     </div>
   </div>
 
+  <!-- ================= DRAWING STYLES ================= -->
+  <div id="stylesSection" class="hidden">
+    <div class="card">
+      <h3><span class="stepnum"><span data-icon="palette" data-icon-size="17"></span></span>Drawing styles — pick a technique</h3>
+      <p class="how">Six classic ways artists turn a subject into a drawing. Pick one, tune it, then copy it by hand — each style teaches a different skill. These are <b>classic techniques computed from your photo's tones and edges</b> on your device, not AI generation.</p>
+      <div class="stylegrid" id="styleGrid"></div>
+      <h3 style="margin-top:16px"><span id="styleName">Cross-hatch</span></h3>
+      <canvas class="stage" id="cvStyle" width="720" height="540"></canvas>
+      <p class="how" id="styleHow"></p>
+      <div class="presetrow">
+        <span class="note"><span data-icon="sliders" data-icon-size="16"></span> Presets:</span>
+        <button class="ghost" data-preset="light">Light touch</button>
+        <button class="ghost" data-preset="balanced">Balanced</button>
+        <button class="ghost" data-preset="bold">Bold &amp; dark</button>
+      </div>
+      <div class="sliderrow">
+        <label><b>Strength <span id="strengthVal">55</span></b><input type="range" id="styleStrength" min="0" max="100" value="55"></label>
+        <label><b>Detail <span id="detailVal">55</span></b><input type="range" id="styleDetail" min="0" max="100" value="55"></label>
+        <label><b>Paper</b>
+          <select id="stylePaper">
+            <option value="white">White paper</option>
+            <option value="cream">Cream sketchbook</option>
+            <option value="grey">Grey toned paper</option>
+          </select>
+        </label>
+      </div>
+      <div class="row">
+        <button class="act" id="btnStyleDl"><span data-icon="download" data-icon-size="17"></span>Download this style (PNG)</button>
+      </div>
+      <p class="note">Strength pushes the tones darker and bolder; Detail tightens the lines, dots or tone levels. Your last style and settings are remembered on this device.</p>
+    </div>
+  </div>
+
   <p class="note" style="margin-top:18px">Honest note: PicToDraw builds these stages from your photo with classic drawing techniques — big-shape simplification, light/shadow masses, edge finding, value grouping and hatching. It is a simplification of your picture, not an artist "seeing" it, and the shape map is a guide to break the subject down, not a tracing. No uploads, no accounts, no tracking — all processing happens in your browser. Built by Bangees.</p>
 </div>
 
@@ -238,6 +289,7 @@ function setSource(s) {
   studioImgs = {};
   renderAll();
   renderStudio();
+  renderStyle();
 }
 // Sobel edge detection: source canvas -> black lines on plain white
 function edgeOf(sourceCanvas, t) {
@@ -488,19 +540,150 @@ $("btnPracticePause").onclick = () => {
 };
 $("btnPracticeStop").onclick = () => practiceStop(false);
 
-// ---------- mode toggle ----------
-function setMode(studio) {
-  $("quickSection").classList.toggle("hidden", studio);
-  $("studioSection").classList.toggle("hidden", !studio);
-  $("modeQuick").classList.toggle("on", !studio);
-  $("modeStudio").classList.toggle("on", studio);
-  $("modeNote").textContent = studio
-    ? "The full method art schools teach: block-in, notan, shape map, contour, values, hatching — with grid, flip and onion-skin tools and timed practice."
-    : "The fast version: shapes, outline, done. Best for a first drawing.";
-  if (studio) paintStudio();
+/* ================= DRAWING STYLES =================
+   Six classic techniques computed from the photo's tones/edges.
+   Honest labelling: technique simulations, not AI generation. */
+const PAPERS = { white: [255, 255, 255], cream: [250, 243, 225], grey: [178, 178, 178] };
+const STYLE_PRESET_VALUES = { light: [30, 40], balanced: [55, 55], bold: [85, 70] };
+let curStyle = "crosshatch";
+try {
+  const saved = JSON.parse(localStorage.getItem("pictodraw-styles") || "{}");
+  if (STYLE_PRESETS.some((s) => s.id === saved.style)) curStyle = saved.style;
+  if (saved.strength != null) $("styleStrength").value = clamp(saved.strength, 0, 100);
+  if (saved.detail != null) $("styleDetail").value = clamp(saved.detail, 0, 100);
+  if (PAPERS[saved.paper]) $("stylePaper").value = saved.paper;
+} catch (e) { /* private mode etc. — defaults are fine */ }
+
+function saveStylePrefs() {
+  try {
+    localStorage.setItem("pictodraw-styles", JSON.stringify({
+      style: curStyle, strength: Number($("styleStrength").value),
+      detail: Number($("styleDetail").value), paper: $("stylePaper").value
+    }));
+  } catch (e) { /* remembering is a bonus */ }
 }
-$("modeQuick").onclick = () => setMode(false);
-$("modeStudio").onclick = () => setMode(true);
+function renderStyle() {
+  if (!src) return;
+  const strength = Number($("styleStrength").value), detail = Number($("styleDetail").value);
+  $("strengthVal").textContent = strength;
+  $("detailVal").textContent = detail;
+  const preset = STYLE_PRESETS.find((s) => s.id === curStyle);
+  $("styleName").textContent = preset.name;
+  $("styleHow").textContent = preset.how;
+  document.querySelectorAll("#styleGrid .stylechip").forEach((b) => b.classList.toggle("on", b.dataset.style === curStyle));
+  document.querySelectorAll("[data-preset]").forEach((b) => {
+    const v = STYLE_PRESET_VALUES[b.dataset.preset];
+    b.classList.toggle("on", v[0] === strength && v[1] === detail);
+  });
+  const paper = PAPERS[$("stylePaper").value] || PAPERS.white;
+  const p = styleParams(curStyle, strength, detail);
+  const cv = $("cvStyle"); cv.width = W; cv.height = H;
+  const g = cv.getContext("2d");
+  g.fillStyle = "rgb(" + paper.join(",") + ")"; g.fillRect(0, 0, W, H);
+
+  if (curStyle === "inkoutline") {
+    const edges = edgeOf(work, p.threshold);
+    g.globalCompositeOperation = "multiply";
+    g.drawImage(edges, 0, 0);
+    if (p.thick) { g.drawImage(edges, 1, 0); g.drawImage(edges, -1, 0); g.drawImage(edges, 0, 1); g.drawImage(edges, 0, -1); }
+    if (p.bold) { g.drawImage(edges, 1, 1); g.drawImage(edges, -1, -1); g.drawImage(edges, 1, -1); g.drawImage(edges, -1, 1); }
+    g.globalCompositeOperation = "source-over";
+    saveStylePrefs(); return;
+  }
+
+  const gray = grayOf(blurredCanvas(2));
+  if (curStyle === "stipple") {
+    g.fillStyle = "rgb(22,22,22)";
+    for (let gy = p.spacing / 2; gy < H; gy += p.spacing) {
+      for (let gx = p.spacing / 2; gx < W; gx += p.spacing) {
+        const xi = Math.min(W - 1, Math.round(gx)), yi = Math.min(H - 1, Math.round(gy));
+        const darkness = 1 - gray[yi * W + xi] / 255;
+        const r = stippleRadius(darkness, p.spacing, p.dotScale, p.cutoff);
+        if (r <= 0) continue;
+        const jx = (hash2(xi, yi) - 0.5) * p.spacing * 0.55;
+        const jy = (hash2(yi, xi + 57) - 0.5) * p.spacing * 0.55;
+        g.beginPath(); g.arc(gx + jx, gy + jy, r, 0, 7); g.fill();
+      }
+    }
+    saveStylePrefs(); return;
+  }
+
+  const out = g.createImageData(W, H);
+  const band = new Uint8Array(W * H);
+  if (curStyle === "crosshatch" || curStyle === "contourlines" || curStyle === "valuestudy") {
+    for (let i = 0; i < band.length; i++) {
+      let v = gray[i];
+      if (curStyle === "valuestudy") v = clamp((v - 128) * p.contrast + 128, 0, 255);
+      band[i] = posterIndex(v, p.levels);
+    }
+  }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x, o = i * 4;
+    let c = paper;
+    if (curStyle === "crosshatch") {
+      const layers = Math.min(4, band[i]);
+      for (let L = 0; L < layers; L++) if (hatchLineOn(x, y, p.spacing, L)) { c = [p.ink, p.ink, p.ink]; break; }
+    } else if (curStyle === "contourlines") {
+      const right = x + 1 < W ? band[i + 1] : band[i];
+      const down = y + 1 < H ? band[i + W] : band[i];
+      let edge = contourEdge(band[i], right, down);
+      if (!edge && p.thick === 2) {
+        const left = x > 0 ? band[i - 1] : band[i];
+        const up = y > 0 ? band[i - W] : band[i];
+        edge = contourEdge(band[i], left, up);
+      }
+      if (edge) c = [p.ink, p.ink, p.ink];
+    } else if (curStyle === "valuestudy") {
+      const t = p.levels <= 1 ? 0 : band[i] / (p.levels - 1);
+      c = [0, 1, 2].map((k) => Math.round(paper[k] + (18 - paper[k]) * t));
+    } else if (curStyle === "scribble") {
+      if (scribbleOn(x, y, 1 - gray[i] / 255, p.spacing, p.amp, p.cutoff)) c = [25, 25, 25];
+    }
+    out.data[o] = c[0]; out.data[o + 1] = c[1]; out.data[o + 2] = c[2]; out.data[o + 3] = 255;
+  }
+  g.putImageData(out, 0, 0);
+  saveStylePrefs();
+}
+STYLE_PRESETS.forEach((s) => {
+  const b = document.createElement("button");
+  b.className = "stylechip"; b.dataset.style = s.id;
+  b.innerHTML = PicIcons.icon(s.icon, 26) + "<b>" + s.name + "</b><small>" + s.blurb + "</small>";
+  b.onclick = () => { curStyle = s.id; renderStyle(); };
+  $("styleGrid").appendChild(b);
+});
+$("styleStrength").oninput = renderStyle;
+$("styleDetail").oninput = renderStyle;
+$("stylePaper").onchange = renderStyle;
+document.querySelectorAll("[data-preset]").forEach((b) => b.onclick = () => {
+  const v = STYLE_PRESET_VALUES[b.dataset.preset];
+  $("styleStrength").value = v[0]; $("styleDetail").value = v[1];
+  renderStyle();
+});
+$("btnStyleDl").onclick = () => {
+  const a = document.createElement("a");
+  a.download = "pictodraw-style-" + curStyle + ".png";
+  a.href = $("cvStyle").toDataURL("image/png"); a.click();
+};
+
+// ---------- mode toggle ----------
+function setMode(mode) {
+  $("quickSection").classList.toggle("hidden", mode !== "quick");
+  $("studioSection").classList.toggle("hidden", mode !== "studio");
+  $("stylesSection").classList.toggle("hidden", mode !== "styles");
+  $("modeQuick").classList.toggle("on", mode === "quick");
+  $("modeStudio").classList.toggle("on", mode === "studio");
+  $("modeStyles").classList.toggle("on", mode === "styles");
+  $("modeNote").textContent = mode === "studio"
+    ? "The full method art schools teach: block-in, notan, shape map, contour, values, hatching — with grid, flip and onion-skin tools and timed practice."
+    : mode === "styles"
+    ? "Six classic drawing techniques — cross-hatch, stipple, contour lines, value study, ink outline, scribble — each with strength and detail controls. Classic technique, computed on your device, not AI generation."
+    : "The fast version: shapes, outline, done. Best for a first drawing.";
+  if (mode === "studio") paintStudio();
+  if (mode === "styles") renderStyle();
+}
+$("modeQuick").onclick = () => setMode("quick");
+$("modeStudio").onclick = () => setMode("studio");
+$("modeStyles").onclick = () => setMode("styles");
 
 // ---------- studio controls ----------
 const tabsBox = $("stageTabs");
