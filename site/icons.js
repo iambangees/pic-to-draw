@@ -30,6 +30,12 @@ hatch:'<path d="M4 20 20 4M4 14 14 4M4 8l4-4M10 20l10-10M16 20l4-4"/>',
 lock:'<rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7"/><path d="M12 14.8v2"/>',
 sparkles:'<path d="M11 3.5l1.7 5 5 1.7-5 1.7L11 17l-1.7-5.1-5-1.7 5-1.7Z"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8Z"/>',
 check:'<path d="m4.5 12.5 5 5L19.5 6.5"/>',
+stipple:'<circle cx="5" cy="5" r=".6"'+F+'/><circle cx="10" cy="4.4" r=".6"'+F+'/><circle cx="15" cy="5.4" r=".6"'+F+'/><circle cx="19.4" cy="4.6" r=".6"'+F+'/><circle cx="4.4" cy="10" r=".9"'+F+'/><circle cx="9" cy="9.4" r=".9"'+F+'/><circle cx="13.6" cy="10.2" r=".9"'+F+'/><circle cx="18.2" cy="9.4" r=".9"'+F+'/><circle cx="5.4" cy="15" r="1.3"'+F+'/><circle cx="10.4" cy="14.4" r="1.3"'+F+'/><circle cx="15.2" cy="15.2" r="1.3"'+F+'/><circle cx="19.6" cy="14.4" r="1.3"'+F+'/><circle cx="6" cy="19.8" r="1.7"'+F+'/><circle cx="12" cy="19.4" r="1.7"'+F+'/><circle cx="18" cy="19.8" r="1.7"'+F+'/>',
+contourLines:'<path d="M12 4c4.4 0 8 3.4 8 7.6S16.6 20 12 20 4 16.6 4 12.4 7.6 4 12 4Z"/><path d="M12 7.4c2.7 0 4.8 2.1 4.8 4.7s-2.1 4.5-4.8 4.5-4.8-2-4.8-4.5 2.1-4.7 4.8-4.7Z"/><path d="M12 10.2c1.1 0 2 .9 2 2s-.9 1.9-2 1.9-2-.8-2-1.9.9-2 2-2Z"/>',
+ink:'<path d="M12 2.8c2.8 3.6 4.6 7.4 4.6 10.6a4.6 4.6 0 0 1-9.2 0C7.4 10.2 9.2 6.4 12 2.8Z"/><circle cx="12" cy="13.4" r="1.6"/>',
+scribble:'<path d="M3.5 8c2.5-3.4 5.5 2.6 8.5-.8s5.5 2.6 8.5-.8"/><path d="M3.5 13c2.5-3.4 5.5 2.6 8.5-.8s5.5 2.6 8.5-.8"/><path d="M3.5 18c2.5-3.4 5.5 2.6 8.5-.8s5.5 2.6 8.5-.8"/>',
+palette:'<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.4 0 2-1 2-2.1 0-1.3 1-2.2 2.4-2.2h1.7a3.4 3.4 0 0 0 3.4-3.4C21.5 8 17.2 3.5 12 3.5Z"/><circle cx="7.6" cy="9" r="1.3"'+F+'/><circle cx="12" cy="6.8" r="1.3"'+F+'/><circle cx="16.4" cy="9.4" r="1.3"'+F+'/><circle cx="7.8" cy="14" r="1.3"'+F+'/>',
+sliders:'<path d="M4 7h9M17.5 7H20M4 12h3.5M12 12h8M4 17h11M19.5 17H20"/><circle cx="15.2" cy="7" r="2.3"/><circle cx="9.7" cy="12" r="2.3"/><circle cx="17.2" cy="17" r="2.3"/>',
 arrow:'<path d="M4 12h15M14 6l6 6-6 6"/>'
 };
 function icon(name,size){return '<svg class="ic" width="'+(size||20)+'" height="'+(size||20)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+(ICONS[name]||ICONS.pencil)+'</svg>';}

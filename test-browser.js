@@ -7,6 +7,39 @@ await page.setViewport({width:1280,height:900});await page.goto(`http://127.0.0.
 await page.click('#modeStudio');await new Promise(r=>setTimeout(r,300));
 let m=await page.evaluate(()=>({svgs:document.querySelectorAll('svg.ic').length,text:document.body.innerText,overflow:document.documentElement.scrollWidth-innerWidth,tabs:document.querySelectorAll('#stageTabs svg').length,stage:document.getElementById('stName').textContent}));
 assert(m.svgs>=30,'svg '+m.svgs);assert(m.tabs===6);assert(!/[\u{1F000}-\u{1FAFF}\u2600-\u27BF]/u.test(m.text),'emoji DOM');assert(m.overflow<=1,'overflow '+m.overflow);
+// drawing styles lab: 6 presets each render distinct ink, sliders/presets/paper work
+await page.click('#modeStyles');await new Promise(r=>setTimeout(r,300));
+const styles=await page.evaluate(()=>{
+  const cv=document.getElementById('cvStyle');
+  const sig=()=>{const d=cv.getContext('2d',{willReadFrequently:true}).getImageData(0,0,cv.width,cv.height).data;let s=0,dark=0;for(let i=0;i<d.length;i+=4){if(d[i]<110&&d[i+1]<110&&d[i+2]<110)dark++;}for(let i=0;i<d.length;i+=997)s+=d[i];return{sig:s,darkFrac:+(dark/(cv.width*cv.height)).toFixed(4)}};
+  const chips=[...document.querySelectorAll('#styleGrid .stylechip')];
+  const out={chips:chips.length,chipIcons:document.querySelectorAll('#styleGrid svg.ic').length,per:{},names:[]};
+  chips.forEach(ch=>{ch.click();out.per[ch.dataset.style]=sig();out.names.push(document.getElementById('styleName').textContent);});
+  // back to crosshatch, then move strength slider to bold preset
+  chips[0].click();const base=sig();
+  document.querySelector('[data-preset="bold"]').click();const bold=sig();
+  out.preset={base,bold,strength:document.getElementById('styleStrength').value,detail:document.getElementById('styleDetail').value,boldOn:document.querySelector('[data-preset="bold"]').classList.contains('on')};
+  const paper=document.getElementById('stylePaper');paper.value='cream';paper.dispatchEvent(new Event('change'));
+  const d=cv.getContext('2d').getImageData(2,2,1,1).data;out.paper=[d[0],d[1],d[2]];
+  out.saved=JSON.parse(localStorage.getItem('pictodraw-styles')||'{}');
+  out.how=document.getElementById('styleHow').textContent.length;
+  out.text=document.body.innerText;
+  return out;
+});
+assert(styles.chips===6,'style chips '+styles.chips);assert(styles.chipIcons===6,'style chip icons');
+assert(new Set(styles.names).size===6,'style names '+styles.names);
+for(const[id,v]of Object.entries(styles.per))assert(v.darkFrac>0.002&&v.darkFrac<0.85,id+' ink '+v.darkFrac);
+assert(new Set(Object.values(styles.per).map(v=>v.sig)).size===6,'each style renders differently');
+assert(styles.preset.strength==='85'&&styles.preset.detail==='70'&&styles.preset.boldOn,'bold preset applies');
+assert(styles.preset.bold.sig!==styles.preset.base.sig,'preset changes render');
+assert(styles.paper[0]>230&&styles.paper[1]>215&&styles.paper[2]<245&&styles.paper[2]<styles.paper[0],'cream paper '+styles.paper);
+assert(styles.saved.style&&styles.saved.paper==='cream','style prefs remembered');
+assert(styles.how>40,'how-to copy shown');
+assert(!/[\u{1F000}-\u{1FAFF}\u2600-\u27BF]/u.test(styles.text),'emoji DOM in styles');
+console.log('styles:',JSON.stringify(styles.per));
+await page.evaluate(()=>{document.querySelector('[data-style="stipple"]').click();document.querySelector('[data-preset="balanced"]').click();const p=document.getElementById('stylePaper');p.value='white';p.dispatchEvent(new Event('change'));document.getElementById('stylesSection').scrollIntoView();});
+await new Promise(r=>setTimeout(r,400));
+await page.screenshot({path:path.join(__dirname,'test-screenshot-styles.png')});
 await page.screenshot({path:path.join(__dirname,'test-screenshot-desktop.png'),fullPage:true});
 await page.setViewport({width:360,height:740});await new Promise(r=>setTimeout(r,300));m=await page.evaluate(()=>({overflow:document.documentElement.scrollWidth-innerWidth}));assert(m.overflow<=1,'mobile overflow '+m.overflow);
 await page.screenshot({path:path.join(__dirname,'test-screenshot-mobile.png'),fullPage:true});

@@ -34,3 +34,7 @@ An earlier version had five stages (grid method, value/shading study, sliders, b
 ## Live
 
 Published with GitHub Pages from this repo's `gh-pages` branch (the `site/` folder).
+
+## Drawing styles (added 2026-12-24)
+
+A third mode beside Quick and Studio: six classic drawing techniques as presets — **cross-hatch, stipple, contour lines, value study, ink outline, scribble sketch** — each computed from the photo's tones/edges in the browser (classic technique simulations, honestly labelled, not AI generation), with Strength and Detail sliders, Light/Balanced/Bold presets, white/cream/grey paper choices, a short "how to draw this style" note per technique, PNG download, and last-used settings remembered on-device. Pure style math lives in `site/studio-helpers.js` (`STYLE_PRESETS`, `styleParams`, `stippleRadius`, `contourEdge`, `scribbleOn`, `hatchLineOn`) and is unit-tested in `test-styles.js`.
