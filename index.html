@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PicToDraw — turn any photo into a step-by-step drawing tutorial</title>
-<meta name="description" content="Upload any picture and learn to draw it two ways: a simple 3-step Quick guide, or the Studio method real artists use — block-in, notan, shape map, contour, values, hatching — with grid, flip and onion-skin tools and timed practice — plus six drawing styles (cross-hatch, stipple, contour lines, value study, ink outline, scribble) with strength and detail controls. Runs entirely in your browser.">
+<meta name="description" content="Upload any picture and learn to draw it two ways: a simple 3-step Quick guide, or the Studio method real artists use — block-in, notan, shape map, contour, values, hatching — with labelled transfer grids, printable grid worksheets, flip and onion-skin tools and timed practice — plus six drawing styles (cross-hatch, stipple, contour lines, value study, ink outline, scribble) with strength and detail controls. Runs entirely in your browser.">
 <meta property="og:title" content="PicToDraw — turn any photo into a drawing tutorial">
 <meta property="og:description" content="Photo in, drawing tutorial out: a quick 3-step guide, or the full studio method — block-in → notan → shapes → contour → values → hatching.">
 <meta property="og:type" content="website">
@@ -83,6 +83,16 @@
   .sliderrow input[type=range]{width:100%}
   .presetrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
   .presetrow .note{margin-right:2px}
+  /* Grid & trace worksheets */
+  .gridcontrols{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+  .gridcontrols label{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+  .checkrow{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
+  .checkrow label{display:flex;align-items:center;gap:8px;font-size:14.5px;cursor:pointer;min-height:40px}
+  .checkrow input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
+  input[type=text]{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;min-height:44px;max-width:100%}
+  input[type=text]:focus-visible{outline:3px solid rgba(240,168,50,.55);outline-offset:2px}
+  #cvWorksheet{border:1px solid var(--line);box-shadow:0 14px 34px rgba(0,0,0,.28)}
+  @media (min-width:700px){#cvWorksheet{max-width:620px;margin-inline:auto}}
 </style>
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -160,15 +170,38 @@
         <div><div style="background:#7d7d7d"></div><span>3 · mid</span></div>
         <div><div style="background:#1c1c1c"></div><span>4 · dark</span></div>
       </div>
-      <div class="row">
+      <div class="row gridcontrols">
         <label class="note"><span data-icon="grid" data-icon-size="17"></span> Grid
-          <select id="gridSel">
+          <select id="gridSel" aria-label="Grid size">
             <option value="0">Off</option>
+            <option value="2">2 × 2</option>
             <option value="3">3 × 3</option>
             <option value="4">4 × 4</option>
+            <option value="5">5 × 5</option>
             <option value="6">6 × 6</option>
+            <option value="8">8 × 8</option>
+            <option value="10">10 × 10</option>
           </select>
         </label>
+        <label class="note"><span data-icon="ruler" data-icon-size="17"></span> Style
+          <select id="gridStyleSel" aria-label="Grid style">
+            <option value="classic">Classic lines</option>
+            <option value="labelled">Labelled squares (A1, B2…)</option>
+            <option value="diagonals">Square diagonals</option>
+            <option value="centre">Centre guides</option>
+          </select>
+        </label>
+        <label class="note"><span data-icon="palette" data-icon-size="17"></span> Colour
+          <select id="gridColourSel" aria-label="Grid colour">
+            <option value="blue">Blue</option>
+            <option value="red">Red</option>
+            <option value="grey">Grey</option>
+            <option value="black">Black</option>
+          </select>
+        </label>
+        <label class="note">Grid strength <input type="range" id="gridOpacity" min="20" max="100" value="70" aria-label="Grid line strength"> <span id="gridOpacityVal">70%</span></label>
+      </div>
+      <div class="row">
         <button class="ghost" id="btnFlip"><span data-icon="flip" data-icon-size="17"></span>Flip check</button>
         <label class="note"><span data-icon="layers" data-icon-size="17"></span> Onion skin <input type="range" id="onion" min="0" max="70" value="0"> <span id="onionVal">0%</span></label>
       </div>
@@ -176,7 +209,41 @@
         <button class="ghost" id="btnStageDl"><span data-icon="download" data-icon-size="17"></span>Download this stage (PNG)</button>
         <button class="ghost" id="btnPlay"><span data-icon="play" data-icon-size="17"></span>Play the build-up</button>
       </div>
-      <p class="note">The <b style="color:var(--text)">grid</b> is the classic transfer trick — draw the same grid lightly on your paper and copy square by square. <b style="color:var(--text)">Flip</b> mirrors the stage: artists and animators flip their work to spot wonky proportions with fresh eyes. <b style="color:var(--text)">Onion skin</b> fades your photo over the stage, the animator's way of checking a drawing against the one beneath it.</p>
+      <p class="note">The <b style="color:var(--text)">grid</b> is the classic transfer trick — draw the same grid lightly on your paper and copy square by square. <b style="color:var(--text)">Labelled squares</b> name each square (A1, B2…) so you never lose your place; <b style="color:var(--text)">diagonals</b> help you judge angles inside a square; <b style="color:var(--text)">centre guides</b> mark the middle so proportions stay honest. More squares = finer detail, slower copying. <b style="color:var(--text)">Flip</b> mirrors the stage: artists and animators flip their work to spot wonky proportions with fresh eyes. <b style="color:var(--text)">Onion skin</b> fades your photo over the stage, the animator's way of checking a drawing against the one beneath it. Your grid choices are remembered on this device.</p>
+    </div>
+
+    <div class="card">
+      <h3><span class="stepnum"><span data-icon="printer" data-icon-size="17"></span></span>Grid worksheet — print &amp; draw</h3>
+      <p class="how">A printable page for the table: your <b>gridded reference</b> on top and a <b>blank gridded page</b> underneath to draw on, square by square. It uses your grid size, style and colour above (4 × 4 when the stage grid is off). Classic copying practice — the grid does the measuring, your hand does the drawing.</p>
+      <div class="row gridcontrols">
+        <label class="note"><span data-icon="image" data-icon-size="17"></span> Reference
+          <select id="wsSource" aria-label="Worksheet reference">
+            <option value="stage">Current studio stage</option>
+            <option value="photo">Your photo</option>
+            <option value="quick3">Quick guide — 3 steps</option>
+            <option value="studio6">Studio method — all 6 stages</option>
+            <option value="style">Current drawing style</option>
+          </select>
+        </label>
+        <label class="note"><span data-icon="sheet" data-icon-size="17"></span> Paper
+          <select id="wsPaper" aria-label="Worksheet paper">
+            <option value="a4-portrait">A4 portrait</option>
+            <option value="a4-landscape">A4 landscape</option>
+            <option value="letter-portrait">Letter portrait</option>
+            <option value="square">Square page</option>
+          </select>
+        </label>
+        <label class="note"><span data-icon="tag" data-icon-size="17"></span> Title <input type="text" id="wsTitle" maxlength="48" value="My drawing worksheet" aria-label="Worksheet title"></label>
+      </div>
+      <div class="checkrow">
+        <label><input type="checkbox" id="wsBlank" checked> Blank gridded page to draw on</label>
+        <label><input type="checkbox" id="wsLabels" checked> Square labels (A1, B2…)</label>
+      </div>
+      <canvas class="stage" id="cvWorksheet" width="620" height="877" style="margin-top:14px"></canvas>
+      <div class="row">
+        <button class="act" id="btnWorksheetDl"><span data-icon="printer" data-icon-size="17"></span>Download worksheet (PNG)</button>
+      </div>
+      <p class="note" id="wsNote">Preview above; the download is full print size. Print it, then copy one square at a time — finish a square before moving to the next, and check the labels as you go.</p>
     </div>
 
     <div class="card">
@@ -443,6 +510,66 @@ function hatchCanvas() {
   return out;
 }
 
+/* ---- grid & trace (Day 2 rotation) ---- */
+let gridPrefs = normalizeGridPrefs({});
+try { gridPrefs = normalizeGridPrefs(JSON.parse(localStorage.getItem("pictodraw-grid") || "{}")); } catch (e) { /* defaults */ }
+function applyGridPrefs() {
+  $("gridSel").value = String(gridPrefs.size);
+  $("gridStyleSel").value = gridPrefs.style;
+  $("gridColourSel").value = gridPrefs.colour;
+  $("gridOpacity").value = gridPrefs.opacity;
+  $("gridOpacityVal").textContent = gridPrefs.opacity + "%";
+}
+function saveGridPrefs() {
+  gridPrefs = normalizeGridPrefs({ size: $("gridSel").value, style: $("gridStyleSel").value,
+    colour: $("gridColourSel").value, opacity: $("gridOpacity").value });
+  $("gridOpacityVal").textContent = gridPrefs.opacity + "%";
+  try { localStorage.setItem("pictodraw-grid", JSON.stringify(gridPrefs)); } catch (e) { /* bonus */ }
+}
+function gridRgba(alphaScale) {
+  const c = GRID_COLOURS.find((k) => k.id === gridPrefs.colour) || GRID_COLOURS[0];
+  return "rgba(" + c.rgb.join(",") + "," + ((gridPrefs.opacity / 100) * alphaScale).toFixed(3) + ")";
+}
+/* Draw the transfer grid inside box {x,y,w,h}. labels: force A1-style
+   square names on (worksheet) regardless of the chosen style. */
+function drawGrid(g, box, size, labels) {
+  const n = size, cw = box.w / n, ch = box.h / n;
+  g.save();
+  g.strokeStyle = gridRgba(0.75); g.lineWidth = Math.max(1, box.w / 620);
+  gridFractions(n).forEach((f) => {
+    g.beginPath(); g.moveTo(box.x + f * box.w, box.y); g.lineTo(box.x + f * box.w, box.y + box.h); g.stroke();
+    g.beginPath(); g.moveTo(box.x, box.y + f * box.h); g.lineTo(box.x + box.w, box.y + f * box.h); g.stroke();
+  });
+  if (gridPrefs.style === "diagonals") {
+    g.strokeStyle = gridRgba(0.38);
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      g.beginPath(); g.moveTo(box.x + c * cw, box.y + r * ch); g.lineTo(box.x + (c + 1) * cw, box.y + (r + 1) * ch); g.stroke();
+      g.beginPath(); g.moveTo(box.x + (c + 1) * cw, box.y + r * ch); g.lineTo(box.x + c * cw, box.y + (r + 1) * ch); g.stroke();
+    }
+  }
+  if (gridPrefs.style === "centre") {
+    g.strokeStyle = gridRgba(0.4);
+    g.beginPath(); g.moveTo(box.x, box.y); g.lineTo(box.x + box.w, box.y + box.h); g.stroke();
+    g.beginPath(); g.moveTo(box.x + box.w, box.y); g.lineTo(box.x, box.y + box.h); g.stroke();
+    g.strokeStyle = gridRgba(1); g.lineWidth = Math.max(2, box.w / 300);
+    g.beginPath(); g.moveTo(box.x + box.w / 2, box.y); g.lineTo(box.x + box.w / 2, box.y + box.h); g.stroke();
+    g.beginPath(); g.moveTo(box.x, box.y + box.h / 2); g.lineTo(box.x + box.w, box.y + box.h / 2); g.stroke();
+  }
+  if (labels || gridPrefs.style === "labelled") {
+    const fs = Math.max(10, Math.min(22, Math.min(cw, ch) * 0.24));
+    g.font = "700 " + fs + "px sans-serif"; g.textBaseline = "top";
+    gridLabels(n).forEach((L) => {
+      const lx = box.x + L.x * box.w + 4, ly = box.y + L.y * box.h + 3;
+      g.fillStyle = "rgba(255,255,255,.78)";
+      g.fillRect(lx - 2, ly - 1, g.measureText(L.label).width + 5, fs + 3);
+      g.fillStyle = gridRgba(1); g.fillText(L.label, lx, ly);
+    });
+  }
+  g.strokeStyle = gridRgba(1); g.lineWidth = Math.max(1.6, box.w / 420);
+  g.strokeRect(box.x + 1, box.y + 1, box.w - 2, box.h - 2);
+  g.restore();
+}
+
 function paintStudio() {
   const stage = STUDIO_STAGES[curStage];
   const cv = $("cvStudio");
@@ -451,15 +578,7 @@ function paintStudio() {
   g.drawImage(studioStage(stage.id), 0, 0);
   const onion = Number($("onion").value);
   if (onion > 0) { g.globalAlpha = onion / 100; g.drawImage(work, 0, 0); g.globalAlpha = 1; }
-  const n = Number($("gridSel").value);
-  if (n > 0) {
-    g.strokeStyle = "rgba(37,99,235,.55)"; g.lineWidth = 1.4;
-    gridFractions(n).forEach((f) => {
-      g.beginPath(); g.moveTo(f * W, 0); g.lineTo(f * W, H); g.stroke();
-      g.beginPath(); g.moveTo(0, f * H); g.lineTo(W, f * H); g.stroke();
-    });
-    g.strokeStyle = "rgba(37,99,235,.9)"; g.lineWidth = 2.4; g.strokeRect(1, 1, W - 2, H - 2);
-  }
+  if (gridPrefs.size > 0) drawGrid(g, { x: 0, y: 0, w: W, h: H }, gridPrefs.size, false);
   cv.style.transform = flipped ? "scaleX(-1)" : "";
   $("stNum").textContent = curStage + 1;
   $("stName").textContent = stage.name;
@@ -472,8 +591,82 @@ function renderStudio() {
   paintStudio();
   const imgs = STUDIO_STAGES.map((s) => studioStage(s.id));
   buildSheet($("cvStudioSheet"), imgs, STUDIO_STAGES.map((s, i) => "STAGE " + (i + 1) + " — " + s.name.toUpperCase()));
+  renderWorksheet();
 }
-function setStage(i) { curStage = Math.max(0, Math.min(STUDIO_STAGES.length - 1, i)); paintStudio(); }
+function setStage(i) {
+  curStage = Math.max(0, Math.min(STUDIO_STAGES.length - 1, i));
+  paintStudio();
+  if ($("wsSource").value === "stage") renderWorksheet();
+}
+
+/* ---- printable grid worksheet ---- */
+try {
+  const wsSaved = JSON.parse(localStorage.getItem("pictodraw-worksheet") || "{}");
+  if (["stage", "photo", "quick3", "studio6", "style"].includes(wsSaved.source)) $("wsSource").value = wsSaved.source;
+  if (WORKSHEET_PAPERS.some((p) => p.id === wsSaved.paper)) $("wsPaper").value = wsSaved.paper;
+  if (typeof wsSaved.blank === "boolean") $("wsBlank").checked = wsSaved.blank;
+  if (typeof wsSaved.labels === "boolean") $("wsLabels").checked = wsSaved.labels;
+  if (typeof wsSaved.title === "string" && wsSaved.title) $("wsTitle").value = wsSaved.title.slice(0, 48);
+} catch (e) { /* defaults */ }
+function saveWorksheetPrefs() {
+  try {
+    localStorage.setItem("pictodraw-worksheet", JSON.stringify({
+      source: $("wsSource").value, paper: $("wsPaper").value,
+      blank: $("wsBlank").checked, labels: $("wsLabels").checked, title: $("wsTitle").value
+    }));
+  } catch (e) { /* bonus */ }
+}
+function worksheetItems() {
+  const source = $("wsSource").value;
+  if (source === "photo") return [{ img: work, title: "Your photo" }];
+  if (source === "quick3") return stepImgs.map((img, i) => ({ img, title: "Step " + (i + 1) }));
+  if (source === "studio6") return STUDIO_STAGES.map((s, i) => ({ img: studioStage(s.id), title: (i + 1) + " · " + s.name }));
+  if (source === "style") return [{ img: $("cvStyle"), title: $("styleName").textContent }];
+  return [{ img: studioStage(STUDIO_STAGES[curStage].id), title: "Stage " + (curStage + 1) + " · " + STUDIO_STAGES[curStage].name }];
+}
+function drawWorksheet(cv, scale) {
+  const items = worksheetItems();
+  const layout = worksheetLayout($("wsPaper").value, items.length, $("wsBlank").checked, W / H);
+  const paper = layout.paper;
+  cv.width = Math.round(paper.w * scale); cv.height = Math.round(paper.h * scale);
+  const g = cv.getContext("2d");
+  g.scale(scale, scale);
+  g.fillStyle = "#ffffff"; g.fillRect(0, 0, paper.w, paper.h);
+  const n = worksheetGridSize(gridPrefs.size);
+  g.fillStyle = "#171310"; g.textBaseline = "alphabetic";
+  g.font = "800 44px sans-serif";
+  g.fillText(($("wsTitle").value || "My drawing worksheet").slice(0, 48), layout.margin, layout.margin + 46);
+  g.font = "400 25px sans-serif"; g.fillStyle = "#5a4a38";
+  g.fillText(n + " × " + n + " transfer grid · copy square by square" + ($("wsLabels").checked ? " · follow the square labels" : ""), layout.margin, layout.margin + 88);
+  g.font = "700 27px sans-serif"; g.fillStyle = "#171310";
+  g.fillText(items.length === 1 ? "Reference — " + items[0].title : "Reference — " + items.length + " panels", layout.margin, layout.top + 32);
+  items.forEach((item, i) => {
+    const box = layout.refBoxes[i];
+    g.drawImage(item.img, box.x, box.y, box.w, box.h);
+    drawGrid(g, box, n, $("wsLabels").checked);
+    if (items.length > 1) {
+      g.font = "700 23px sans-serif";
+      const tw = g.measureText(item.title).width;
+      g.fillStyle = "rgba(255,255,255,.85)"; g.fillRect(box.x + 6, box.y + 6, tw + 16, 34);
+      g.fillStyle = "#171310"; g.fillText(item.title, box.x + 14, box.y + 31);
+    }
+  });
+  if (layout.blankBox) {
+    const b = layout.blankBox;
+    g.font = "700 27px sans-serif"; g.fillStyle = "#171310";
+    g.fillText("Your drawing — same grid, your hand", layout.margin, b.y - 14);
+    g.fillStyle = "#ffffff"; g.fillRect(b.x, b.y, b.w, b.h);
+    drawGrid(g, b, n, $("wsLabels").checked);
+  }
+  g.font = "400 22px sans-serif"; g.fillStyle = "#5a4a38";
+  g.fillText("PicToDraw grid worksheet · classic transfer-grid practice, drawn by hand", layout.margin, paper.h - layout.margin + 6);
+  return layout;
+}
+function renderWorksheet() {
+  if (!src || !stepImgs.length) return;
+  drawWorksheet($("cvWorksheet"), 0.5);
+  saveWorksheetPrefs();
+}
 
 // build-up player (the animator's pose-to-pose pass)
 $("btnPlay").onclick = () => {
@@ -562,6 +755,10 @@ function saveStylePrefs() {
     }));
   } catch (e) { /* remembering is a bonus */ }
 }
+function finishStyleRender() {
+  saveStylePrefs();
+  if ($("wsSource").value === "style") renderWorksheet();
+}
 function renderStyle() {
   if (!src) return;
   const strength = Number($("styleStrength").value), detail = Number($("styleDetail").value);
@@ -588,7 +785,7 @@ function renderStyle() {
     if (p.thick) { g.drawImage(edges, 1, 0); g.drawImage(edges, -1, 0); g.drawImage(edges, 0, 1); g.drawImage(edges, 0, -1); }
     if (p.bold) { g.drawImage(edges, 1, 1); g.drawImage(edges, -1, -1); g.drawImage(edges, 1, -1); g.drawImage(edges, -1, 1); }
     g.globalCompositeOperation = "source-over";
-    saveStylePrefs(); return;
+    finishStyleRender(); return;
   }
 
   const gray = grayOf(blurredCanvas(2));
@@ -605,7 +802,7 @@ function renderStyle() {
         g.beginPath(); g.arc(gx + jx, gy + jy, r, 0, 7); g.fill();
       }
     }
-    saveStylePrefs(); return;
+    finishStyleRender(); return;
   }
 
   const out = g.createImageData(W, H);
@@ -642,7 +839,7 @@ function renderStyle() {
     out.data[o] = c[0]; out.data[o + 1] = c[1]; out.data[o + 2] = c[2]; out.data[o + 3] = 255;
   }
   g.putImageData(out, 0, 0);
-  saveStylePrefs();
+  finishStyleRender();
 }
 STYLE_PRESETS.forEach((s) => {
   const b = document.createElement("button");
@@ -674,7 +871,7 @@ function setMode(mode) {
   $("modeStudio").classList.toggle("on", mode === "studio");
   $("modeStyles").classList.toggle("on", mode === "styles");
   $("modeNote").textContent = mode === "studio"
-    ? "The full method art schools teach: block-in, notan, shape map, contour, values, hatching — with grid, flip and onion-skin tools and timed practice."
+    ? "The full method art schools teach: block-in, notan, shape map, contour, values, hatching — with labelled transfer grids, printable grid worksheets, flip and onion-skin tools and timed practice."
     : mode === "styles"
     ? "Six classic drawing techniques — cross-hatch, stipple, contour lines, value study, ink outline, scribble — each with strength and detail controls. Classic technique, computed on your device, not AI generation."
     : "The fast version: shapes, outline, done. Best for a first drawing.";
@@ -693,7 +890,17 @@ STUDIO_STAGES.forEach((s, i) => {
   b.onclick = () => { if (playing) $("btnPlay").onclick(); setStage(i); };
   tabsBox.appendChild(b);
 });
-$("gridSel").onchange = paintStudio;
+["gridSel", "gridStyleSel", "gridColourSel"].forEach((id) => $(id).onchange = () => { saveGridPrefs(); paintStudio(); renderWorksheet(); });
+$("gridOpacity").oninput = () => { saveGridPrefs(); paintStudio(); renderWorksheet(); };
+["wsSource", "wsPaper", "wsBlank", "wsLabels"].forEach((id) => $(id).onchange = renderWorksheet);
+$("wsTitle").oninput = renderWorksheet;
+$("btnWorksheetDl").onclick = () => {
+  const cv = document.createElement("canvas");
+  drawWorksheet(cv, 1);
+  const a = document.createElement("a");
+  a.download = "pictodraw-worksheet-" + $("wsSource").value + "-" + $("wsPaper").value + ".png";
+  a.href = cv.toDataURL("image/png"); a.click();
+};
 $("onion").oninput = () => { $("onionVal").textContent = $("onion").value + "%"; paintStudio(); };
 $("btnFlip").onclick = () => { flipped = !flipped; $("btnFlip").classList.toggle("on", flipped); paintStudio(); };
 $("btnStageDl").onclick = () => {
@@ -722,6 +929,7 @@ document.querySelectorAll("[data-dl]").forEach(b => b.onclick = () => {
 });
 $("btnSheet").onclick = () => { const a = document.createElement("a"); a.download = "pictodraw-tutorial-sheet.png"; a.href = $("cvSheet").toDataURL("image/png"); a.click(); };
 
+applyGridPrefs();
 setSource(makeSample());
 </script>
 
