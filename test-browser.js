@@ -7,6 +7,57 @@ await page.setViewport({width:1280,height:900});await page.goto(`http://127.0.0.
 await page.click('#modeStudio');await new Promise(r=>setTimeout(r,300));
 let m=await page.evaluate(()=>({svgs:document.querySelectorAll('svg.ic').length,text:document.body.innerText,overflow:document.documentElement.scrollWidth-innerWidth,tabs:document.querySelectorAll('#stageTabs svg').length,stage:document.getElementById('stName').textContent}));
 assert(m.svgs>=30,'svg '+m.svgs);assert(m.tabs===6);assert(!/[\u{1F000}-\u{1FAFF}\u2600-\u27BF]/u.test(m.text),'emoji DOM');assert(m.overflow<=1,'overflow '+m.overflow);
+// grid & trace worksheets: sizes/styles/colours render, worksheet sources/papers/toggles, prefs persist
+const grid = await page.evaluate(() => {
+  const cv = document.getElementById('cvStudio');
+  const sig = (c) => { const d = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height).data; let s = 0, red = 0, blue = 0; for (let i = 0; i < d.length; i += 4) { if (d[i] > 150 && d[i + 1] < 110 && d[i + 2] < 110) red++; if (d[i + 2] > 150 && d[i] < 110) blue++; } for (let i = 0; i < d.length; i += 997) s += d[i]; return { sig: s, red, blue }; };
+  const set = (id, v) => { const el = document.getElementById(id); el.value = v; el.dispatchEvent(new Event('change')); };
+  const out = { sizeOptions: document.querySelectorAll('#gridSel option').length, styleOptions: document.querySelectorAll('#gridStyleSel option').length, colourOptions: document.querySelectorAll('#gridColourSel option').length };
+  const plain = sig(cv);
+  set('gridSel', '4'); set('gridStyleSel', 'labelled'); set('gridColourSel', 'red');
+  out.labelledRed = sig(cv);
+  set('gridStyleSel', 'diagonals'); out.diagonals = sig(cv);
+  set('gridStyleSel', 'centre'); out.centre = sig(cv);
+  set('gridSel', '10'); set('gridStyleSel', 'classic'); set('gridColourSel', 'blue'); out.tenBlue = sig(cv);
+  out.plain = plain;
+  const ws = document.getElementById('cvWorksheet');
+  out.wsDefault = { w: ws.width, h: ws.height, ...sig(ws) };
+  set('wsSource', 'studio6'); out.wsStudio6 = sig(ws);
+  set('wsPaper', 'a4-landscape'); out.wsLandscape = { w: ws.width, h: ws.height, ...sig(ws) };
+  const blank = document.getElementById('wsBlank'); blank.checked = false; blank.dispatchEvent(new Event('change')); out.wsNoBlank = sig(ws);
+  blank.checked = true; blank.dispatchEvent(new Event('change'));
+  const labels = document.getElementById('wsLabels'); labels.checked = false; labels.dispatchEvent(new Event('change')); out.wsNoLabels = sig(ws);
+  labels.checked = true; labels.dispatchEvent(new Event('change'));
+  set('wsSource', 'photo'); set('wsPaper', 'a4-portrait');
+  const title = document.getElementById('wsTitle'); title.value = 'Cat practice'; title.dispatchEvent(new Event('input'));
+  out.wsPhoto = sig(ws);
+  out.gridPrefs = JSON.parse(localStorage.getItem('pictodraw-grid') || '{}');
+  out.wsPrefs = JSON.parse(localStorage.getItem('pictodraw-worksheet') || '{}');
+  out.text = document.body.innerText;
+  return out;
+});
+assert(grid.sizeOptions === 8 && grid.styleOptions === 4 && grid.colourOptions === 4, 'grid options depth ' + JSON.stringify(grid));
+assert(grid.labelledRed.red > 500 && grid.labelledRed.sig !== grid.plain.sig, 'labelled red grid renders ' + JSON.stringify(grid.labelledRed));
+assert(grid.diagonals.sig !== grid.labelledRed.sig && grid.centre.sig !== grid.diagonals.sig, 'grid styles render differently');
+assert(grid.tenBlue.blue > 500, '10x10 blue grid renders');
+assert(grid.wsDefault.w === 620 && grid.wsDefault.h === 877, 'worksheet preview A4 portrait half-size');
+assert(grid.wsStudio6.sig !== grid.wsDefault.sig, 'studio6 worksheet differs');
+assert(grid.wsLandscape.w === 877 && grid.wsLandscape.h === 620, 'landscape worksheet dims');
+assert(grid.wsNoBlank.sig !== grid.wsLandscape.sig, 'blank page toggle changes worksheet');
+assert(grid.wsNoLabels.sig !== grid.wsLandscape.sig, 'labels toggle changes worksheet');
+assert(grid.wsPhoto.sig !== grid.wsDefault.sig, 'photo worksheet differs');
+assert(grid.gridPrefs.size === 10 && grid.gridPrefs.colour === 'blue', 'grid prefs saved');
+assert(grid.wsPrefs.source === 'photo' && grid.wsPrefs.title === 'Cat practice' && grid.wsPrefs.blank === true, 'worksheet prefs saved');
+assert(grid.text.includes('Grid worksheet') && grid.text.includes('Labelled squares'), 'worksheet copy present');
+assert(!/[\u{1F000}-\u{1FAFF}\u2600-\u27BF]/u.test(grid.text), 'emoji DOM in grid section');
+console.log('grid:', JSON.stringify({ labelledRed: grid.labelledRed, wsDefault: grid.wsDefault }));
+// prefs survive reload
+await page.reload({ waitUntil: 'networkidle0' }); await new Promise(r => setTimeout(r, 500));
+const persisted = await page.evaluate(() => ({ size: document.getElementById('gridSel').value, colour: document.getElementById('gridColourSel').value, source: document.getElementById('wsSource').value, title: document.getElementById('wsTitle').value }));
+assert(persisted.size === '10' && persisted.colour === 'blue' && persisted.source === 'photo' && persisted.title === 'Cat practice', 'prefs persist ' + JSON.stringify(persisted));
+await page.evaluate(() => { document.getElementById('modeStudio').click(); const s = document.getElementById('gridSel'); s.value = '4'; s.dispatchEvent(new Event('change')); const st = document.getElementById('gridStyleSel'); st.value = 'labelled'; st.dispatchEvent(new Event('change')); document.getElementById('cvWorksheet').scrollIntoView({ block: 'center' }); });
+await new Promise(r => setTimeout(r, 400));
+await page.screenshot({ path: path.join(__dirname, 'test-screenshot-grid.png') });
 // drawing styles lab: 6 presets each render distinct ink, sliders/presets/paper work
 await page.click('#modeStyles');await new Promise(r=>setTimeout(r,300));
 const styles=await page.evaluate(()=>{

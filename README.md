@@ -25,7 +25,11 @@ A mode toggle adds the **Studio method** — six stages, each computed different
 5. **Values** — the photo grouped into a 4-step value scale (paper, light, mid, dark) with the scale shown alongside.
 6. **Finish** — hatching: one line direction for light tones, crossed layers as the shadows deepen.
 
-Studio tools include a **transfer grid** overlay (3×3 / 4×4 / 6×6), a **flip check** (mirror the stage to spot wonky proportions), an **onion-skin slider** (fade the photo over the stage), a **build-up player** that runs the stages in sequence like animation keys, **timed practice** sessions (10/20/30 min split across the stages by weight, with stage-change beeps), per-stage PNG downloads and a printable 6-stage studio sheet.
+Studio tools include a **transfer grid** overlay (2×2 to 10×10, classic lines / labelled squares A1–J10 / square diagonals / centre guides, four colours and a strength slider, remembered on-device), a **flip check** (mirror the stage to spot wonky proportions), an **onion-skin slider** (fade the photo over the stage), a **build-up player** that runs the stages in sequence like animation keys, **timed practice** sessions (10/20/30 min split across the stages by weight, with stage-change beeps), per-stage PNG downloads and a printable 6-stage studio sheet.
+
+## Grid worksheets
+
+A **printable grid worksheet** builder in Studio mode: pick a reference (current stage, your photo, the 3 Quick steps, all 6 Studio stages, or the current drawing style), a paper (A4 portrait/landscape, Letter, square), and get a full-size PNG page with the gridded reference plus a blank gridded page underneath to draw on — same grid, same square size for a single reference, optional A1-style square labels and a custom title. Classic transfer-grid copying practice.
 
 ## Drawing styles
 

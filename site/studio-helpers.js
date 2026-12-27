@@ -160,11 +160,124 @@ function hatchLineOn(x, y, spacing, layer) {
   return m < 1.5;
 }
 
+/* ---- Grid & trace worksheets (Day 2 rotation, 2026-12-27) ----
+   The classic transfer grid, deepened: more sizes, labelled squares
+   (A1, B2 …), per-square diagonals for checking angles, centre guides,
+   colour/opacity choices, and a printable worksheet (gridded reference
+   plus a blank gridded page to draw on). Still classic technique —
+   a copying aid, not AI generation. */
+var GRID_SIZES = [0, 2, 3, 4, 5, 6, 8, 10];
+var GRID_STYLES = [
+  { id: "classic",   name: "Classic lines" },
+  { id: "labelled",  name: "Labelled squares" },
+  { id: "diagonals", name: "Square diagonals" },
+  { id: "centre",    name: "Centre guides" }
+];
+var GRID_COLOURS = [
+  { id: "blue",  name: "Blue",  rgb: [37, 99, 235] },
+  { id: "red",   name: "Red",   rgb: [220, 38, 38] },
+  { id: "grey",  name: "Grey",  rgb: [110, 110, 110] },
+  { id: "black", name: "Black", rgb: [20, 20, 20] }
+];
+
+function normalizeGridPrefs(raw) {
+  raw = raw || {};
+  var size = GRID_SIZES.indexOf(Number(raw.size)) >= 0 ? Number(raw.size) : 0;
+  var style = GRID_STYLES.some(function (s) { return s.id === raw.style; }) ? raw.style : "classic";
+  var colour = GRID_COLOURS.some(function (c) { return c.id === raw.colour; }) ? raw.colour : "blue";
+  var opacity = raw.opacity == null || isNaN(Number(raw.opacity)) ? 70 : clamp(Number(raw.opacity), 20, 100);
+  return { size: size, style: style, colour: colour, opacity: opacity };
+}
+
+/* A worksheet always needs a grid, even when the stage grid is off. */
+function worksheetGridSize(size) { return size > 0 ? size : 4; }
+
+/* spreadsheet-style square name: column letter + row number (A1 top-left) */
+function cellLabel(col, row) { return String.fromCharCode(65 + col) + (row + 1); }
+
+function gridLabels(n) {
+  var out = [];
+  for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) {
+    out.push({ col: c, row: r, label: cellLabel(c, r), x: c / n, y: r / n });
+  }
+  return out;
+}
+
+var WORKSHEET_PAPERS = [
+  { id: "a4-portrait",    name: "A4 portrait",    w: 1240, h: 1754 },
+  { id: "a4-landscape",   name: "A4 landscape",   w: 1754, h: 1240 },
+  { id: "letter-portrait", name: "Letter portrait", w: 1275, h: 1650 },
+  { id: "square",         name: "Square page",    w: 1400, h: 1400 }
+];
+function worksheetPaper(id) {
+  for (var i = 0; i < WORKSHEET_PAPERS.length; i++) if (WORKSHEET_PAPERS[i].id === id) return WORKSHEET_PAPERS[i];
+  return WORKSHEET_PAPERS[0];
+}
+
+/* largest box of the given aspect (w/h) that fits availW × availH */
+function fitBox(availW, availH, aspect) {
+  var w = availW, h = w / aspect;
+  if (h > availH) { h = availH; w = h * aspect; }
+  return { w: Math.round(w), h: Math.round(h) };
+}
+
+/* Pure page geometry for the printable worksheet, in paper pixels.
+   Returns reference boxes (1, 3 or 6) and an optional blank drawing box,
+   all inside the page and non-overlapping. */
+function worksheetLayout(paperId, count, includeBlank, aspect) {
+  var paper = worksheetPaper(paperId);
+  aspect = aspect > 0 ? aspect : 4 / 3;
+  count = [1, 3, 6].indexOf(count) >= 0 ? count : 1;
+  var margin = Math.round(Math.min(paper.w, paper.h) * 0.055);
+  var headerH = Math.round(paper.h * 0.085);
+  var footerH = Math.round(paper.h * 0.04);
+  var captionH = 44, gap = 26;
+  var top = margin + headerH;
+  var availW = paper.w - margin * 2;
+  var availH = paper.h - top - margin - footerH;
+  var refShare = includeBlank ? (count === 1 ? 0.52 : 0.62) : 1;
+  var refAreaH = Math.round(availH * refShare);
+  var cols = count === 1 ? 1 : (paper.w > paper.h ? 3 : 2);
+  if (count === 3 && paper.w <= paper.h) cols = 1;
+  var rows = Math.ceil(count / cols);
+  var cellW = (availW - gap * (cols - 1)) / cols;
+  var cellH = (refAreaH - captionH - gap * (rows - 1)) / rows;
+  var boxes = [];
+  for (var i = 0; i < count; i++) {
+    var fit = fitBox(cellW, cellH, aspect);
+    var cx = margin + (i % cols) * (cellW + gap);
+    var cy = top + captionH + Math.floor(i / cols) * (cellH + gap);
+    boxes.push({ x: Math.round(cx + (cellW - fit.w) / 2), y: Math.round(cy + (cellH - fit.h) / 2), w: fit.w, h: fit.h });
+  }
+  var blank = null;
+  if (includeBlank) {
+    var blankTop = top + refAreaH + captionH;
+    var blankAvailH = paper.h - margin - footerH - blankTop;
+    var bfit = fitBox(availW, blankAvailH, aspect);
+    blank = { x: Math.round(margin + (availW - bfit.w) / 2), y: blankTop, w: bfit.w, h: bfit.h };
+    /* single reference: make reference and blank the SAME size, so a
+       square on the reference is the same size as a square to draw in */
+    if (count === 1) {
+      var same = fitBox(availW, Math.min(refAreaH - captionH, blankAvailH), aspect);
+      boxes[0] = { x: Math.round(margin + (availW - same.w) / 2),
+                   y: Math.round(top + captionH + (refAreaH - captionH - same.h) / 2), w: same.w, h: same.h };
+      blank = { x: boxes[0].x, y: blankTop, w: same.w, h: same.h };
+    }
+  }
+  return { paper: paper, margin: margin, headerH: headerH, footerH: footerH,
+           captionH: captionH, top: top, refBoxes: boxes, blankBox: blank, cols: cols, rows: rows };
+}
+
 if (typeof module !== "undefined" && module.exports) {
   module.exports = { STUDIO_STAGES: STUDIO_STAGES, lum: lum, posterIndex: posterIndex,
     levelGray: levelGray, medianFromHist: medianFromHist, hatchCount: hatchCount,
     practiceSchedule: practiceSchedule, gridFractions: gridFractions,
     STYLE_PRESETS: STYLE_PRESETS, styleParams: styleParams, clamp: clamp,
     hash2: hash2, stippleRadius: stippleRadius, contourEdge: contourEdge,
-    scribbleOn: scribbleOn, hatchLineOn: hatchLineOn };
+    scribbleOn: scribbleOn, hatchLineOn: hatchLineOn,
+    GRID_SIZES: GRID_SIZES, GRID_STYLES: GRID_STYLES, GRID_COLOURS: GRID_COLOURS,
+    normalizeGridPrefs: normalizeGridPrefs, worksheetGridSize: worksheetGridSize,
+    cellLabel: cellLabel, gridLabels: gridLabels,
+    WORKSHEET_PAPERS: WORKSHEET_PAPERS, worksheetPaper: worksheetPaper,
+    fitBox: fitBox, worksheetLayout: worksheetLayout };
 }
