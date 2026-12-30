@@ -40,7 +40,13 @@ arrow:'<path d="M4 12h15M14 6l6 6-6 6"/>',
 printer:'<path d="M7 8V3.5h10V8"/><rect x="3.5" y="8" width="17" height="8" rx="2"/><path d="M7 13.5h10v7H7Z"/><path d="M17.8 11h.01" stroke-width="2.4"/>',
 ruler:'<path d="m3.5 17.5 14-14 3 3-14 14Z"/><path d="m8 13 1.8 1.8M11 10l1.8 1.8M14 7l1.8 1.8"/>',
 diagonals:'<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M12 3.5v17M3.5 12h17M3.5 3.5 12 12M20.5 3.5 12 12M3.5 20.5 12 12M20.5 20.5 12 12"/>',
-tag:'<path d="M3.5 12.5v-9h9l8 8-9 9Z"/><circle cx="8" cy="8" r="1.6"/>'
+tag:'<path d="M3.5 12.5v-9h9l8 8-9 9Z"/><circle cx="8" cy="8" r="1.6"/>',
+target:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.8"/><circle cx="12" cy="12" r="1.4"'+F+'/>',
+eyeOff:'<path d="M4 4.5 20 19.5"/><path d="M10.6 6.2A9.6 9.6 0 0 1 12 6c4 0 7.4 2.6 9 6a13.6 13.6 0 0 1-3 3.9M6.6 8.2A13.4 13.4 0 0 0 3 12c1.6 3.4 5 6 9 6 1.5 0 3-.4 4.3-1.1"/><path d="M9.9 10.2a2.4 2.4 0 0 0 3.4 3.4"/>',
+rotate:'<path d="M20.5 12a8.5 8.5 0 1 1-2.5-5.9"/><path d="M21 3.5v5h-5"/>',
+compare:'<rect x="3.5" y="4.5" width="17" height="15" rx="2.4"/><path d="M12 4.5v15"/><path d="m8.8 9.2-2 2.8 2 2.8M15.2 9.2l2 2.8-2 2.8"/>',
+shuffle:'<path d="M3.5 6.5h4l9 11h4M3.5 17.5h4l2.6-3.2M14.4 9.7l2.1-3.2h4"/><path d="m18 3.8 2.7 2.7L18 9.2M18 14.8l2.7 2.7-2.7 2.7"/>',
+skip:'<path d="m6 5.5 8 6.5-8 6.5Z"/><path d="M17.5 5.5v13" stroke-width="2.4"/>'
 };
 function icon(name,size){return '<svg class="ic" width="'+(size||20)+'" height="'+(size||20)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+(ICONS[name]||ICONS.pencil)+'</svg>';}
 function hydrate(scope){(scope||document).querySelectorAll('[data-icon]').forEach(function(el){el.innerHTML=icon(el.getAttribute('data-icon'),Number(el.getAttribute('data-icon-size'))||20);});}

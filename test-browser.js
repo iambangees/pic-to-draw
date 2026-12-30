@@ -58,6 +58,112 @@ assert(persisted.size === '10' && persisted.colour === 'blue' && persisted.sourc
 await page.evaluate(() => { document.getElementById('modeStudio').click(); const s = document.getElementById('gridSel'); s.value = '4'; s.dispatchEvent(new Event('change')); const st = document.getElementById('gridStyleSel'); st.value = 'labelled'; st.dispatchEvent(new Event('change')); document.getElementById('cvWorksheet').scrollIntoView({ block: 'center' }); });
 await new Promise(r => setTimeout(r, 400));
 await page.screenshot({ path: path.join(__dirname, 'test-screenshot-grid.png') });
+// practice studio: 8 drills render distinct references, presets, session flow, log
+const practiceUi = await page.evaluate(async () => {
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+  const sig = (c) => { const d = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height).data; let s = 0; for (let i = 0; i < d.length; i += 997) s += d[i]; return s; };
+  const out = { chips: document.querySelectorAll('#drillGrid .drillchip').length,
+    chipIcons: document.querySelectorAll('#drillGrid svg.ic').length,
+    presets: document.querySelectorAll('#practicePresets button').length, per: {} };
+  const cv = document.getElementById('cvDrill');
+  for (const chip of document.querySelectorAll('#drillGrid .drillchip')) {
+    chip.click(); await sleep(60);
+    out.per[chip.dataset.drill] = sig(cv);
+  }
+  out.how = document.getElementById('drillHow').textContent;
+  // warm-up preset sets rounds/time, then choose a long round so the timer cannot finish mid-test
+  document.querySelector('[data-practice-preset="warmup"]').click();
+  out.preset = { rounds: document.getElementById('drillRounds').value, seconds: document.getElementById('drillSeconds').value,
+    on: document.querySelector('[data-practice-preset="warmup"]').classList.contains('on') };
+  const set = (id, v) => { const el = document.getElementById(id); el.value = v; el.dispatchEvent(new Event('change')); };
+  document.querySelector('[data-drill="blind-contour"]').click();
+  set('drillRounds', '3'); set('drillSeconds', '300');
+  document.getElementById('btnDrills').click(); await sleep(400);
+  out.running = { stage: document.getElementById('drillStage').textContent,
+    timer: document.getElementById('drillTimer').textContent,
+    timerVisible: !document.getElementById('drillTimerRow').classList.contains('hidden'),
+    progressVisible: !document.getElementById('drillProgressWrap').classList.contains('hidden') };
+  document.getElementById('btnDrillPause').click();
+  out.pauseLabel = document.getElementById('btnDrillPause').textContent;
+  document.getElementById('btnDrillPause').click();
+  document.getElementById('btnDrillSkip').click(); await sleep(150);
+  out.afterSkip = { stage: document.getElementById('drillStage').textContent, how: document.getElementById('drillHow').textContent.slice(0, 40) };
+  document.getElementById('practiceCard').scrollIntoView();
+  out.text = document.body.innerText;
+  return out;
+});
+assert(practiceUi.chips === 8 && practiceUi.chipIcons === 8, 'drill chips + icons ' + JSON.stringify(practiceUi.chips));
+assert(practiceUi.presets === 4, 'session presets');
+assert(new Set(Object.values(practiceUi.per)).size >= 6, 'drill references render distinctly ' + JSON.stringify(practiceUi.per));
+assert(practiceUi.preset.rounds === '4' && practiceUi.preset.seconds === '60' && practiceUi.preset.on, 'warm-up preset applies');
+assert(practiceUi.running.stage.includes('Round 1 of 3') && practiceUi.running.stage.includes('Blind contour'), 'session starts at focus drill ' + practiceUi.running.stage);
+assert(/^0[45]:\d\d$/.test(practiceUi.running.timer), 'timer counting ' + practiceUi.running.timer);
+assert(practiceUi.running.timerVisible && practiceUi.running.progressVisible, 'timer + progress visible');
+assert(practiceUi.pauseLabel.includes('Resume'), 'pause toggles to resume');
+assert(practiceUi.afterSkip.stage.includes('Round 2 of 3') && practiceUi.afterSkip.stage.includes('Upside-down'), 'skip advances to next drill ' + practiceUi.afterSkip.stage);
+assert(practiceUi.text.includes('Practice studio') && practiceUi.text.includes('nothing here scores your drawing'), 'honest practice copy');
+assert(!/[\u{1F000}-\u{1FAFF}\u2600-\u27BF]/u.test(practiceUi.text), 'emoji DOM in practice');
+await new Promise(r => setTimeout(r, 350));
+await page.screenshot({ path: path.join(__dirname, 'test-screenshot-practice.png') });
+// end session: one completed round (the skip) is logged on-device
+const ended = await page.evaluate(() => {
+  document.getElementById('btnDrillStop').click();
+  return { done: document.getElementById('drillDone').textContent,
+    log: document.getElementById('practiceLog').textContent,
+    savedLog: JSON.parse(localStorage.getItem('pictodraw-practice-log') || '[]'),
+    savedPrefs: JSON.parse(localStorage.getItem('pictodraw-practice') || '{}') };
+});
+assert(ended.done.includes('1 round logged'), 'end logs completed round ' + ended.done);
+assert(ended.log.includes('1 session') && ended.log.includes('1 round ·'), 'log line ' + ended.log);
+assert(ended.savedLog.length === 1 && ended.savedLog[0].kind === 'drills' && ended.savedLog[0].rounds === 1, 'log persisted');
+assert(ended.savedPrefs.drill === 'blind-contour' && ended.savedPrefs.rounds === 3 && ended.savedPrefs.seconds === 300, 'practice prefs persisted');
+// before/after compare: placeholder, upload a drawing, split/overlay/swap/reference
+const compare = await page.evaluate(async () => {
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+  const sig = (c) => { const d = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height).data; let s = 0; for (let i = 0; i < d.length; i += 997) s += d[i]; return s; };
+  const cv = document.getElementById('cvCompare');
+  const out = { placeholder: sig(cv), dlDisabledBefore: document.getElementById('btnCompareDl').disabled };
+  // build a fake "my drawing" PNG in-page and hand it to the file input
+  const dc = document.createElement('canvas'); dc.width = 640; dc.height = 400;
+  const dg = dc.getContext('2d'); dg.fillStyle = '#fff'; dg.fillRect(0, 0, 640, 400);
+  dg.strokeStyle = '#222'; dg.lineWidth = 6; dg.beginPath(); dg.arc(320, 200, 140, 0, 7); dg.stroke();
+  dg.beginPath(); dg.moveTo(60, 60); dg.lineTo(580, 340); dg.stroke();
+  const blob = await new Promise(r => dc.toBlob(r, 'image/png'));
+  const dt = new DataTransfer(); dt.items.add(new File([blob], 'my-drawing.png', { type: 'image/png' }));
+  const input = document.getElementById('drawingFile'); input.files = dt.files;
+  input.dispatchEvent(new Event('change')); await sleep(500);
+  out.withDrawing = sig(cv);
+  out.dlDisabledAfter = document.getElementById('btnCompareDl').disabled;
+  const split = document.getElementById('compareSplit');
+  split.value = '20'; split.dispatchEvent(new Event('input')); out.split20 = sig(cv);
+  split.value = '80'; split.dispatchEvent(new Event('input')); out.split80 = sig(cv);
+  out.splitVal = document.getElementById('compareSplitVal').textContent;
+  document.getElementById('compareOverlayBtn').click(); out.overlay = sig(cv);
+  const op = document.getElementById('compareOpacity'); op.value = '90'; op.dispatchEvent(new Event('input')); out.overlay90 = sig(cv);
+  document.getElementById('compareSplitBtn').click(); out.backToSplit = sig(cv);
+  document.getElementById('compareSwapBtn').click(); out.swapped = sig(cv);
+  document.getElementById('compareSwapBtn').click();
+  const ref = document.getElementById('compareRef'); ref.value = 'contour'; ref.dispatchEvent(new Event('change')); out.contourRef = sig(cv);
+  const fit = document.getElementById('compareFit'); fit.value = 'contain'; fit.dispatchEvent(new Event('change')); out.contain = sig(cv);
+  out.saved = JSON.parse(localStorage.getItem('pictodraw-compare') || '{}');
+  out.text = document.body.innerText;
+  document.getElementById('compareCard').scrollIntoView();
+  return out;
+});
+assert(compare.dlDisabledBefore === true && compare.dlDisabledAfter === false, 'download unlocks with a drawing');
+assert(compare.withDrawing !== compare.placeholder, 'drawing appears in compare');
+assert(compare.split20 !== compare.split80, 'divider moves the split');
+assert(compare.splitVal === '80%', 'split label follows');
+assert(compare.overlay !== compare.split80 && compare.overlay90 !== compare.overlay, 'overlay fade + opacity work');
+assert(compare.swapped !== compare.backToSplit, 'swap sides works');
+assert(compare.contourRef !== compare.backToSplit, 'reference switch works');
+assert(compare.contain !== compare.contourRef, 'fit mode works');
+assert(compare.saved.reference === 'contour' && compare.saved.fit === 'contain', 'compare prefs persisted');
+assert(compare.text.includes('Check your drawing') && compare.text.includes('does not score or grade'), 'honest compare copy');
+assert(!/[\u{1F000}-\u{1FAFF}\u2600-\u27BF]/u.test(compare.text), 'emoji DOM in compare');
+console.log('practice+compare:', JSON.stringify({ per: practiceUi.per, log: ended.log }));
+await new Promise(r => setTimeout(r, 350));
+await page.screenshot({ path: path.join(__dirname, 'test-screenshot-compare.png') });
 // drawing styles lab: 6 presets each render distinct ink, sliders/presets/paper work
 await page.click('#modeStyles');await new Promise(r=>setTimeout(r,300));
 const styles=await page.evaluate(()=>{
