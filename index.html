@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PicToDraw — turn any photo into a step-by-step drawing tutorial</title>
-<meta name="description" content="Upload any picture and learn to draw it two ways: a simple 3-step Quick guide, or the Studio method real artists use — block-in, notan, shape map, contour, values, hatching — with labelled transfer grids, printable grid worksheets, flip and onion-skin tools and timed practice — plus six drawing styles (cross-hatch, stipple, contour lines, value study, ink outline, scribble) with strength and detail controls. Runs entirely in your browser.">
+<meta name="description" content="Upload any picture and learn to draw it two ways: a simple 3-step Quick guide, or the Studio method real artists use — block-in, notan, shape map, contour, values, hatching — with labelled transfer grids, printable grid worksheets, flip and onion-skin tools, timed sketch drills (blind contour, upside-down, negative space and more) and a before/after compare for checking your own drawing — plus six drawing styles (cross-hatch, stipple, contour lines, value study, ink outline, scribble) with strength and detail controls. Runs entirely in your browser.">
 <meta property="og:title" content="PicToDraw — turn any photo into a drawing tutorial">
 <meta property="og:description" content="Photo in, drawing tutorial out: a quick 3-step guide, or the full studio method — block-in → notan → shapes → contour → values → hatching.">
 <meta property="og:type" content="website">
@@ -93,6 +93,26 @@
   input[type=text]:focus-visible{outline:3px solid rgba(240,168,50,.55);outline-offset:2px}
   #cvWorksheet{border:1px solid var(--line);box-shadow:0 14px 34px rgba(0,0,0,.28)}
   @media (min-width:700px){#cvWorksheet{max-width:620px;margin-inline:auto}}
+  /* Practice studio + compare */
+  .drillgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:4px}
+  .drillchip{display:flex;flex-direction:column;align-items:flex-start;gap:5px;text-align:left;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:13px 14px;cursor:pointer;min-height:92px}
+  .drillchip .ic{color:var(--accent)}
+  .drillchip b{font-size:15px}
+  .drillchip small{color:var(--muted);line-height:1.45;font-size:12.5px}
+  .drillchip:hover{border-color:var(--accent)}
+  .drillchip.on{background:var(--accent);color:#241a05;border-color:var(--accent)}
+  .drillchip.on .ic{color:#241a05}
+  .drillchip.on small{color:#5a3d08}
+  .drillchip:focus-visible{outline:3px solid rgba(240,168,50,.55);outline-offset:2px}
+  .progress{height:10px;border-radius:999px;background:var(--bg);border:1px solid var(--line);overflow:hidden;margin-top:10px}
+  .progress>div{height:100%;width:0;background:linear-gradient(90deg,#f0a832,#e88ca0);border-radius:999px;transition:width .3s linear}
+  .timerrow{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:6px}
+  .timer.ending{color:#e88ca0}
+  #cvDrill,#cvCompare{border:1px solid var(--line);box-shadow:0 14px 34px rgba(0,0,0,.28)}
+  #cvCompare{touch-action:none;cursor:ew-resize}
+  @media (min-width:700px){#cvDrill,#cvCompare{max-width:620px;margin-inline:auto}}
+  button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+  .logline{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 </style>
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -246,11 +266,59 @@
       <p class="note" id="wsNote">Preview above; the download is full print size. Print it, then copy one square at a time — finish a square before moving to the next, and check the labels as you go.</p>
     </div>
 
-    <div class="card">
-      <h3><span class="stepnum"><span data-icon="timer" data-icon-size="17"></span></span>Timed practice</h3>
+    <div class="card" id="practiceCard">
+      <h3><span class="stepnum"><span data-icon="target" data-icon-size="17"></span></span>Practice studio — timed sketch drills</h3>
+      <p class="how">Short timed rounds from <b>your own photo</b>, the way art schools warm up: pick a focus drill and PicToDraw walks you through the library round by round, on the clock. No pausing to perfect one round — when the timer ends, move on. Classic practice methods, not AI generation, and nothing here scores your drawing.</p>
+      <div class="drillgrid" id="drillGrid"></div>
+      <p class="how" id="drillHow" style="margin-top:12px"></p>
+      <canvas class="stage" id="cvDrill" width="720" height="540" style="margin-top:10px"></canvas>
+      <div class="presetrow">
+        <span class="note"><span data-icon="sliders" data-icon-size="16"></span> Sessions:</span>
+        <span id="practicePresets"></span>
+      </div>
+      <div class="row gridcontrols">
+        <label class="note"><span data-icon="layers" data-icon-size="17"></span> Rounds
+          <select id="drillRounds" aria-label="Practice rounds">
+            <option value="1">1 round</option>
+            <option value="2">2 rounds</option>
+            <option value="3" selected>3 rounds</option>
+            <option value="4">4 rounds</option>
+            <option value="6">6 rounds</option>
+            <option value="8">8 rounds</option>
+          </select>
+        </label>
+        <label class="note"><span data-icon="timer" data-icon-size="17"></span> Each round
+          <select id="drillSeconds" aria-label="Seconds per round">
+            <option value="60">1 minute</option>
+            <option value="120">2 minutes</option>
+            <option value="180" selected>3 minutes</option>
+            <option value="300">5 minutes</option>
+            <option value="600">10 minutes</option>
+          </select>
+        </label>
+        <label class="note" style="cursor:pointer"><input type="checkbox" id="drillShuffle" style="width:20px;height:20px;accent-color:var(--accent)"> <span data-icon="shuffle" data-icon-size="17"></span> Shuffle the order</label>
+      </div>
+      <div class="row">
+        <button class="act" id="btnDrills"><span data-icon="play" data-icon-size="18"></span>Start drill session</button>
+        <button class="ghost hidden" id="btnDrillPause"><span data-icon="pause" data-icon-size="17"></span>Pause</button>
+        <button class="ghost hidden" id="btnDrillSkip"><span data-icon="skip" data-icon-size="17"></span>Next round</button>
+        <button class="ghost hidden" id="btnDrillStop"><span data-icon="stop" data-icon-size="17"></span>End session</button>
+      </div>
+      <div class="timerrow hidden" id="drillTimerRow">
+        <span class="timer" id="drillTimer">03:00</span>
+        <span class="how" id="drillStage" style="margin:0"></span>
+      </div>
+      <div class="progress hidden" id="drillProgressWrap"><div id="drillProgress"></div></div>
+      <p class="how hidden" id="drillDone"></p>
+      <div class="logline" style="margin-top:12px">
+        <p class="note" id="practiceLog" style="margin:0"></p>
+        <button class="ghost hidden" id="btnClearLog" style="padding:7px 12px;min-height:36px;font-size:13px">Clear log</button>
+      </div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+      <h3><span data-icon="timer" data-icon-size="19"></span> Full class — all six stages on the clock</h3>
       <p class="how">How the free practice sites (Line of Action, Quickposes) run a class: <b>short timed stages that build up</b>, no pausing to perfect one step. Pick a session length — PicToDraw walks you through all six stages on the clock, like an animation class moving from keys to finish.</p>
       <div class="row">
-        <select id="practiceLen">
+        <select id="practiceLen" aria-label="Full class length">
           <option value="600">10 minutes</option>
           <option value="1200" selected>20 minutes</option>
           <option value="1800">30 minutes</option>
@@ -261,6 +329,44 @@
       </div>
       <p class="timer hidden" id="practiceTimer">00:00</p>
       <p class="how hidden" id="practiceStage"></p>
+    </div>
+
+    <div class="card" id="compareCard">
+      <h3><span class="stepnum"><span data-icon="compare" data-icon-size="17"></span></span>Check your drawing — before / after</h3>
+      <p class="how">Finished a round? Photograph your drawing and slide between it and the reference to spot where proportions drifted. Drag the divider, or fade your drawing over the reference. <b>Your eyes do the judging</b> — PicToDraw does not score or grade your work, and your drawing photo never leaves this device.</p>
+      <input type="file" id="drawingFile" accept="image/*" class="hidden">
+      <div class="row">
+        <button class="act" id="btnDrawing"><span data-icon="upload" data-icon-size="18"></span>Add a photo of my drawing</button>
+        <label class="note"><span data-icon="image" data-icon-size="17"></span> Compare against
+          <select id="compareRef" aria-label="Compare reference">
+            <option value="photo">Your photo</option>
+            <option value="stage">Current studio stage</option>
+            <option value="contour">Contour outline</option>
+            <option value="finish">Finish (hatching)</option>
+            <option value="style">Current drawing style</option>
+          </select>
+        </label>
+      </div>
+      <canvas class="stage" id="cvCompare" width="720" height="540" style="margin-top:12px" aria-label="Before and after comparison. Drag to move the divider."></canvas>
+      <div class="row gridcontrols">
+        <button class="ghost on" id="compareSplitBtn"><span data-icon="compare" data-icon-size="17"></span>Split view</button>
+        <button class="ghost" id="compareOverlayBtn"><span data-icon="layers" data-icon-size="17"></span>Overlay fade</button>
+        <button class="ghost" id="compareSwapBtn"><span data-icon="flip" data-icon-size="17"></span>Swap sides</button>
+        <label class="note"><span data-icon="sheet" data-icon-size="17"></span> Drawing fit
+          <select id="compareFit" aria-label="Drawing fit">
+            <option value="cover">Fill the frame (crops edges)</option>
+            <option value="contain">Fit whole photo</option>
+          </select>
+        </label>
+      </div>
+      <div class="sliderrow">
+        <label><b>Divider <span id="compareSplitVal">50%</span></b><input type="range" id="compareSplit" min="2" max="98" value="50" aria-label="Divider position"></label>
+        <label><b>Drawing fade <span id="compareOpacityVal">55%</span></b><input type="range" id="compareOpacity" min="5" max="95" value="55" aria-label="Drawing opacity in overlay view"></label>
+      </div>
+      <div class="row">
+        <button class="act" id="btnCompareDl" disabled><span data-icon="download" data-icon-size="17"></span>Download side-by-side (PNG)</button>
+      </div>
+      <p class="note" id="compareNote">Tip: photograph your drawing straight-on, filling the frame the same way as the reference, and the two will line up closely. Fill-the-frame crops the edges; fit-whole-photo keeps everything but may leave margins.</p>
     </div>
 
     <div class="card">
@@ -357,6 +463,8 @@ function setSource(s) {
   renderAll();
   renderStudio();
   renderStyle();
+  renderDrillPreview();
+  renderCompare();
 }
 // Sobel edge detection: source canvas -> black lines on plain white
 function edgeOf(sourceCanvas, t) {
@@ -689,7 +797,7 @@ function beep(times) {
     }
   } catch (e) { /* sound is a bonus, never a blocker */ }
 }
-function fmt(s) { return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(Math.ceil(s % 60) % 60).padStart(2, "0"); }
+function fmt(s) { return formatClock(s); }
 function practiceShow() {
   const item = practice.schedule[practice.idx];
   setStage(STUDIO_STAGES.findIndex((s) => s.id === item.id));
@@ -702,7 +810,7 @@ function practiceStop(done) {
   $("btnPractice").classList.remove("hidden");
   $("btnPracticePause").classList.add("hidden");
   $("btnPracticeStop").classList.add("hidden");
-  if (done) { $("practiceStage").innerHTML = PicIcons.icon("sparkles",19) + " Session complete. Six stages, one drawing — that is a full class."; beep(3); }
+  if (done) { $("practiceStage").innerHTML = PicIcons.icon("sparkles",19) + " Session complete. Six stages, one drawing — that is a full class. Photograph it and check it in the compare below."; beep(3); logPractice("class", 6, Number($("practiceLen").value) / 60); }
   else { $("practiceTimer").classList.add("hidden"); $("practiceStage").classList.add("hidden"); }
 }
 $("btnPractice").onclick = () => {
@@ -732,6 +840,302 @@ $("btnPracticePause").onclick = () => {
   $("btnPracticePause").innerHTML = PicIcons.icon(practice.paused ? "play" : "pause",17) + (practice.paused ? "Resume" : "Pause");
 };
 $("btnPracticeStop").onclick = () => practiceStop(false);
+
+/* ================= PRACTICE STUDIO (Day 3 rotation) =================
+   Timed sketch drills from the user's own photo + a practice log.
+   Classic art-school warm-ups; no scoring, nothing leaves the device. */
+let practicePrefs = normalizePracticePrefs({});
+try { practicePrefs = normalizePracticePrefs(JSON.parse(localStorage.getItem("pictodraw-practice") || "{}")); } catch (e) { /* defaults */ }
+let practiceLog = [];
+try { const savedLog = JSON.parse(localStorage.getItem("pictodraw-practice-log") || "[]"); if (Array.isArray(savedLog)) practiceLog = savedLog; } catch (e) { /* fresh log */ }
+
+function savePracticePrefs() {
+  practicePrefs = normalizePracticePrefs({ drill: practicePrefs.drill, rounds: $("drillRounds").value,
+    seconds: $("drillSeconds").value, shuffle: $("drillShuffle").checked });
+  try { localStorage.setItem("pictodraw-practice", JSON.stringify(practicePrefs)); } catch (e) { /* bonus */ }
+  document.querySelectorAll("#practicePresets button").forEach((b) => {
+    const pr = PRACTICE_PRESETS.find((x) => x.id === b.dataset.practicePreset);
+    b.classList.toggle("on", pr && pr.rounds === practicePrefs.rounds && pr.seconds === practicePrefs.seconds);
+  });
+}
+function renderPracticeLog() {
+  const sum = summarizePracticeLog(practiceLog);
+  $("practiceLog").textContent = sum.sessions === 0
+    ? "No practice logged yet on this device — finish a drill session or a full class and it will be counted here."
+    : "On this device: " + sum.sessions + (sum.sessions === 1 ? " session" : " sessions") + " · " +
+      sum.rounds + (sum.rounds === 1 ? " round" : " rounds") + " · " + sum.minutes + (sum.minutes === 1 ? " minute" : " minutes") + " of practice" +
+      (sum.lastDate ? " · last " + sum.lastDate : "") + ".";
+  $("btnClearLog").classList.toggle("hidden", sum.sessions === 0);
+}
+function logPractice(kind, rounds, minutes) {
+  practiceLog = addPracticeEntry(practiceLog, { date: new Date().toISOString().slice(0, 10), kind, rounds, minutes });
+  try { localStorage.setItem("pictodraw-practice-log", JSON.stringify(practiceLog)); } catch (e) { /* bonus */ }
+  renderPracticeLog();
+}
+$("btnClearLog").onclick = () => {
+  practiceLog = [];
+  try { localStorage.removeItem("pictodraw-practice-log"); } catch (e) { /* bonus */ }
+  renderPracticeLog();
+};
+
+/* the reference a drill shows: photo or a studio stage, flipped or
+   upside down where the drill calls for it */
+function drillReference(drill) {
+  if (drill.reference === "photo") return work;
+  return studioStage(drill.reference);
+}
+function paintDrillCanvas(drill) {
+  const cv = $("cvDrill"); cv.width = W; cv.height = H;
+  const g = cv.getContext("2d");
+  g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
+  g.save();
+  if (drill.transform === "upside") { g.translate(W, H); g.rotate(Math.PI); }
+  else if (drill.transform === "mirror") { g.translate(W, 0); g.scale(-1, 1); }
+  g.drawImage(drillReference(drill), 0, 0);
+  g.restore();
+  /* corner label so the transform is never a mystery */
+  const label = drill.name + (drill.transform === "upside" ? " · upside down on purpose" : drill.transform === "mirror" ? " · mirrored on purpose" : "");
+  g.font = "700 17px sans-serif";
+  const tw = g.measureText(label).width;
+  g.fillStyle = "rgba(23,19,16,.82)"; g.fillRect(10, 10, tw + 22, 34);
+  g.fillStyle = "#faf5ec"; g.textBaseline = "middle"; g.fillText(label, 21, 28);
+}
+function renderDrillPreview() {
+  if (!src) return;
+  const drill = drills ? practiceDrill(drills.sequence[drills.idx]) : practiceDrill(practicePrefs.drill);
+  paintDrillCanvas(drill);
+  $("drillHow").innerHTML = "<b>" + drill.name + " — " + drill.focus + ".</b> " + drill.how;
+  document.querySelectorAll("#drillGrid .drillchip").forEach((b) => b.classList.toggle("on", b.dataset.drill === practicePrefs.drill));
+}
+PRACTICE_DRILLS.forEach((d) => {
+  const b = document.createElement("button");
+  b.className = "drillchip"; b.dataset.drill = d.id;
+  b.innerHTML = PicIcons.icon(d.icon, 26) + "<b>" + d.name + "</b><small>" + d.focus + "</small>";
+  b.onclick = () => { practicePrefs.drill = d.id; savePracticePrefs(); if (!drills) renderDrillPreview(); };
+  $("drillGrid").appendChild(b);
+});
+PRACTICE_PRESETS.forEach((pr) => {
+  const b = document.createElement("button");
+  b.className = "ghost"; b.dataset.practicePreset = pr.id;
+  b.textContent = pr.name + " · " + pr.rounds + " × " + (pr.seconds / 60) + " min";
+  b.onclick = () => { $("drillRounds").value = String(pr.rounds); $("drillSeconds").value = String(pr.seconds); savePracticePrefs(); };
+  $("practicePresets").appendChild(b);
+});
+$("drillRounds").value = String(practicePrefs.rounds);
+$("drillSeconds").value = String(practicePrefs.seconds);
+$("drillShuffle").checked = practicePrefs.shuffle;
+["drillRounds", "drillSeconds", "drillShuffle"].forEach((id) => $(id).onchange = savePracticePrefs);
+savePracticePrefs();
+renderPracticeLog();
+
+let drills = null, drillsTick = null;
+function drillShow() {
+  const drill = practiceDrill(drills.sequence[drills.idx]);
+  paintDrillCanvas(drill);
+  $("drillHow").innerHTML = "<b>" + drill.name + " — " + drill.focus + ".</b> " + drill.how;
+  $("drillStage").textContent = "Round " + (drills.idx + 1) + " of " + drills.sequence.length + " — " + drill.name;
+  $("drillTimer").textContent = formatClock(drills.left);
+  $("drillTimer").classList.toggle("ending", drills.left <= 10);
+  $("drillProgress").style.width = Math.round((1 - drills.left / drills.seconds) * 100) + "%";
+}
+function drillsEnd(finished) {
+  if (drillsTick) clearInterval(drillsTick);
+  drillsTick = null;
+  const doneRounds = drills ? drills.completed : 0;
+  const minutes = drills ? drills.elapsed / 60 : 0;
+  drills = null;
+  $("btnDrills").classList.remove("hidden");
+  $("btnDrillPause").classList.add("hidden");
+  $("btnDrillSkip").classList.add("hidden");
+  $("btnDrillStop").classList.add("hidden");
+  $("drillTimerRow").classList.add("hidden");
+  $("drillProgressWrap").classList.add("hidden");
+  if (doneRounds > 0) logPractice("drills", doneRounds, minutes);
+  $("drillDone").classList.remove("hidden");
+  $("drillDone").innerHTML = PicIcons.icon("sparkles", 19) + (finished
+    ? " Session complete — " + doneRounds + (doneRounds === 1 ? " round" : " rounds") + " done. Photograph your best page and check it against the reference in the compare below."
+    : doneRounds > 0
+      ? " Session ended — " + doneRounds + (doneRounds === 1 ? " round" : " rounds") + " logged. Short and often beats long and rare."
+      : " Session ended before the first round finished — nothing logged. Even one 1-minute round counts when you finish it.");
+  renderDrillPreview();
+}
+function drillAdvance() {
+  if (!drills) return;
+  drills.completed++;
+  drills.idx++;
+  if (drills.idx >= drills.sequence.length) { beep(3); drillsEnd(true); return; }
+  drills.left = drills.seconds;
+  beep(2); drillShow();
+}
+$("btnDrills").onclick = () => {
+  if (practice) practiceStop(false);
+  savePracticePrefs();
+  drills = {
+    sequence: drillSequence(practicePrefs.drill, practicePrefs.rounds, practicePrefs.shuffle, Date.now() % 2147483647),
+    idx: 0, seconds: practicePrefs.seconds, left: practicePrefs.seconds,
+    completed: 0, elapsed: 0, paused: false
+  };
+  $("btnDrills").classList.add("hidden");
+  $("btnDrillPause").classList.remove("hidden");
+  $("btnDrillSkip").classList.remove("hidden");
+  $("btnDrillStop").classList.remove("hidden");
+  $("drillDone").classList.add("hidden");
+  $("drillTimerRow").classList.remove("hidden");
+  $("drillProgressWrap").classList.remove("hidden");
+  $("btnDrillPause").innerHTML = PicIcons.icon("pause", 17) + "Pause";
+  drillShow(); beep(1);
+  drillsTick = setInterval(() => {
+    if (!drills || drills.paused) return;
+    drills.left -= 0.25; drills.elapsed += 0.25;
+    if (drills.left <= 0) { drillAdvance(); return; }
+    $("drillTimer").textContent = formatClock(drills.left);
+    $("drillTimer").classList.toggle("ending", drills.left <= 10);
+    $("drillProgress").style.width = Math.round((1 - drills.left / drills.seconds) * 100) + "%";
+  }, 250);
+};
+$("btnDrillPause").onclick = () => {
+  if (!drills) return;
+  drills.paused = !drills.paused;
+  $("btnDrillPause").innerHTML = PicIcons.icon(drills.paused ? "play" : "pause", 17) + (drills.paused ? "Resume" : "Pause");
+};
+$("btnDrillSkip").onclick = () => drillAdvance();
+$("btnDrillStop").onclick = () => drillsEnd(false);
+
+/* ================= BEFORE / AFTER COMPARE =================
+   The user's drawing photo against a reference: split slider or
+   overlay fade. Their eyes judge — no scoring, no upload. */
+let comparePrefs = normalizeComparePrefs({});
+try { comparePrefs = normalizeComparePrefs(JSON.parse(localStorage.getItem("pictodraw-compare") || "{}")); } catch (e) { /* defaults */ }
+let drawingImg = null;
+function saveComparePrefs() {
+  comparePrefs = normalizeComparePrefs({ reference: $("compareRef").value, mode: comparePrefs.mode,
+    split: $("compareSplit").value, opacity: $("compareOpacity").value, fit: $("compareFit").value, swap: comparePrefs.swap });
+  try { localStorage.setItem("pictodraw-compare", JSON.stringify(comparePrefs)); } catch (e) { /* bonus */ }
+  $("compareSplitVal").textContent = comparePrefs.split + "%";
+  $("compareOpacityVal").textContent = comparePrefs.opacity + "%";
+  $("compareSplitBtn").classList.toggle("on", comparePrefs.mode === "split");
+  $("compareOverlayBtn").classList.toggle("on", comparePrefs.mode === "overlay");
+  $("compareSwapBtn").classList.toggle("on", comparePrefs.swap);
+}
+function compareReferenceCanvas() {
+  const ref = comparePrefs.reference;
+  if (ref === "stage") return studioStage(STUDIO_STAGES[curStage].id);
+  if (ref === "contour") return studioStage("contour");
+  if (ref === "finish") return studioStage("finish");
+  if (ref === "style") { renderStyle(); return $("cvStyle"); }
+  return work;
+}
+function drawingCanvas() {
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const g = cv.getContext("2d");
+  g.fillStyle = "#ffffff"; g.fillRect(0, 0, W, H);
+  if (!drawingImg) {
+    g.strokeStyle = "#c9b8a3"; g.lineWidth = 3; g.setLineDash([12, 9]);
+    g.strokeRect(14, 14, W - 28, H - 28); g.setLineDash([]);
+    g.fillStyle = "#5a4a38"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.font = "700 " + Math.max(19, Math.round(W / 26)) + "px sans-serif";
+    g.fillText("Your drawing goes here", W / 2, H / 2 - 18);
+    g.font = "400 " + Math.max(15, Math.round(W / 36)) + "px sans-serif";
+    g.fillText("Add a photo of it above, then drag the divider", W / 2, H / 2 + 22);
+    g.textAlign = "left";
+    return cv;
+  }
+  const iw = drawingImg.naturalWidth || drawingImg.width, ih = drawingImg.naturalHeight || drawingImg.height;
+  if (comparePrefs.fit === "contain") {
+    const fit = fitBox(W, H, iw / ih);
+    g.drawImage(drawingImg, (W - fit.w) / 2, (H - fit.h) / 2, fit.w, fit.h);
+  } else {
+    const scale = Math.max(W / iw, H / ih);
+    const sw = W / scale, sh = H / scale;
+    g.drawImage(drawingImg, (iw - sw) / 2, (ih - sh) / 2, sw, sh, 0, 0, W, H);
+  }
+  return cv;
+}
+function compareLabel(g, text, x, alignRight) {
+  g.font = "700 17px sans-serif";
+  const tw = g.measureText(text).width;
+  const lx = alignRight ? x - tw - 22 : x;
+  g.fillStyle = "rgba(23,19,16,.82)"; g.fillRect(lx, 10, tw + 22, 34);
+  g.fillStyle = "#faf5ec"; g.textBaseline = "middle"; g.fillText(text, lx + 11, 28);
+}
+function renderCompare() {
+  if (!src) return;
+  saveComparePrefs();
+  const cv = $("cvCompare"); cv.width = W; cv.height = H;
+  const g = cv.getContext("2d");
+  const ref = compareReferenceCanvas(), mine = drawingCanvas();
+  const left = comparePrefs.swap ? mine : ref;
+  const right = comparePrefs.swap ? ref : mine;
+  const leftName = comparePrefs.swap ? "Your drawing" : "Reference";
+  const rightName = comparePrefs.swap ? "Reference" : "Your drawing";
+  if (comparePrefs.mode === "overlay") {
+    g.drawImage(ref, 0, 0);
+    g.globalAlpha = comparePrefs.opacity / 100;
+    g.drawImage(mine, 0, 0);
+    g.globalAlpha = 1;
+    compareLabel(g, "Reference + your drawing at " + comparePrefs.opacity + "%", 10, false);
+  } else {
+    g.drawImage(right, 0, 0);
+    const splitX = Math.round(W * comparePrefs.split / 100);
+    g.save(); g.beginPath(); g.rect(0, 0, splitX, H); g.clip();
+    g.drawImage(left, 0, 0); g.restore();
+    g.fillStyle = "#f0a832"; g.fillRect(splitX - 2, 0, 4, H);
+    g.beginPath(); g.arc(splitX, H / 2, 19, 0, 7); g.fill();
+    g.strokeStyle = "#241a05"; g.lineWidth = 3; g.lineCap = "round";
+    g.beginPath(); g.moveTo(splitX - 9, H / 2 - 6); g.lineTo(splitX - 14, H / 2); g.lineTo(splitX - 9, H / 2 + 6); g.stroke();
+    g.beginPath(); g.moveTo(splitX + 9, H / 2 - 6); g.lineTo(splitX + 14, H / 2); g.lineTo(splitX + 9, H / 2 + 6); g.stroke();
+    compareLabel(g, leftName, 10, false);
+    compareLabel(g, rightName, W - 10, true);
+  }
+  $("btnCompareDl").disabled = !drawingImg;
+}
+$("compareRef").value = comparePrefs.reference;
+$("compareFit").value = comparePrefs.fit;
+$("compareSplit").value = comparePrefs.split;
+$("compareOpacity").value = comparePrefs.opacity;
+$("btnDrawing").onclick = () => $("drawingFile").click();
+$("drawingFile").onchange = () => {
+  const f = $("drawingFile").files[0]; if (!f) return;
+  const img = new Image();
+  img.onload = () => { drawingImg = img; renderCompare(); };
+  img.src = URL.createObjectURL(f);
+};
+$("compareRef").onchange = renderCompare;
+$("compareFit").onchange = renderCompare;
+$("compareSplit").oninput = renderCompare;
+$("compareOpacity").oninput = renderCompare;
+$("compareSplitBtn").onclick = () => { comparePrefs.mode = "split"; renderCompare(); };
+$("compareOverlayBtn").onclick = () => { comparePrefs.mode = "overlay"; renderCompare(); };
+$("compareSwapBtn").onclick = () => { comparePrefs.swap = !comparePrefs.swap; renderCompare(); };
+let compareDragging = false;
+function comparePointer(e) {
+  const rect = $("cvCompare").getBoundingClientRect();
+  $("compareSplit").value = compareSplitFromPointer(e.clientX, rect.left, rect.width);
+  if (comparePrefs.mode !== "split") comparePrefs.mode = "split";
+  renderCompare();
+}
+$("cvCompare").addEventListener("pointerdown", (e) => { compareDragging = true; $("cvCompare").setPointerCapture(e.pointerId); comparePointer(e); });
+$("cvCompare").addEventListener("pointermove", (e) => { if (compareDragging) comparePointer(e); });
+$("cvCompare").addEventListener("pointerup", () => { compareDragging = false; });
+$("cvCompare").addEventListener("pointercancel", () => { compareDragging = false; });
+$("btnCompareDl").onclick = () => {
+  if (!drawingImg) return;
+  const bar = 52;
+  const cv = document.createElement("canvas"); cv.width = W * 2 + 12; cv.height = H + bar + 16;
+  const g = cv.getContext("2d");
+  g.fillStyle = "#ffffff"; g.fillRect(0, 0, cv.width, cv.height);
+  g.fillStyle = "#111"; g.font = "bold 25px sans-serif"; g.textBaseline = "middle";
+  g.fillText("REFERENCE", 8, 8 + bar / 2);
+  g.fillText("MY DRAWING", W + 20, 8 + bar / 2);
+  g.drawImage(compareReferenceCanvas(), 0, bar + 8);
+  g.drawImage(drawingCanvas(), W + 12, bar + 8);
+  g.strokeStyle = "#111"; g.lineWidth = 2;
+  g.strokeRect(1, bar + 9, W - 2, H - 2);
+  g.strokeRect(W + 13, bar + 9, W - 2, H - 2);
+  const a = document.createElement("a");
+  a.download = "pictodraw-before-after.png";
+  a.href = cv.toDataURL("image/png"); a.click();
+};
 
 /* ================= DRAWING STYLES =================
    Six classic techniques computed from the photo's tones/edges.
@@ -871,7 +1275,7 @@ function setMode(mode) {
   $("modeStudio").classList.toggle("on", mode === "studio");
   $("modeStyles").classList.toggle("on", mode === "styles");
   $("modeNote").textContent = mode === "studio"
-    ? "The full method art schools teach: block-in, notan, shape map, contour, values, hatching — with labelled transfer grids, printable grid worksheets, flip and onion-skin tools and timed practice."
+    ? "The full method art schools teach: block-in, notan, shape map, contour, values, hatching — with labelled transfer grids, printable grid worksheets, flip and onion-skin tools, timed sketch drills and a before/after compare for your own drawing."
     : mode === "styles"
     ? "Six classic drawing techniques — cross-hatch, stipple, contour lines, value study, ink outline, scribble — each with strength and detail controls. Classic technique, computed on your device, not AI generation."
     : "The fast version: shapes, outline, done. Best for a first drawing.";

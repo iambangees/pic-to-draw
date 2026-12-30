@@ -268,6 +268,153 @@ function worksheetLayout(paperId, count, includeBlank, aspect) {
            captionH: captionH, top: top, refBoxes: boxes, blankBox: blank, cols: cols, rows: rows };
 }
 
+/* ---- Practice studio (Day 3 rotation, 2026-12-30) ----
+   Timed sketch drills from your own photo, in the tradition of art-
+   school warm-ups (blind contour, upside-down copying, negative
+   space…), plus a before/after compare for checking your drawing
+   against the reference. Classic practice methods, computed from
+   the photo's tones/edges — no AI generation, no scoring or judging
+   of the user's drawing, and labelled that way in the UI. */
+var PRACTICE_DRILLS = [
+  { id: "blind-contour", name: "Blind contour", icon: "eyeOff", reference: "contour",
+    focus: "Eye–hand connection",
+    how: "Eyes on the reference, not on your paper. Move your pencil as slowly as your eye travels along the edge, and do not lift it. It will look wonky — that is the point: you are training looking, not producing a keeper." },
+  { id: "upside-down", name: "Upside-down copy", icon: "rotate", reference: "photo", transform: "upside",
+    focus: "Seeing shapes, not symbols",
+    how: "The reference is flipped upside down on purpose. Copy only lines and shapes — when your brain cannot name the parts, it stops drawing symbols and starts drawing what is actually there. Turn both over at the end." },
+  { id: "negative-space", name: "Negative space", icon: "shapes", reference: "notan",
+    focus: "The shapes around the subject",
+    how: "Do not draw the subject at all. Shade only the background shapes around and between it — the gaps, corners and holes. When the spaces are right, the subject appears by itself." },
+  { id: "one-line", name: "One-line drawing", icon: "scribble", reference: "contour",
+    focus: "Flow and commitment",
+    how: "One continuous line, pencil never leaves the paper. Double back along lines you have already drawn to reach the next part. Fast and loose beats careful here." },
+  { id: "big-shapes", name: "Big shapes only", icon: "blockin", reference: "blockin",
+    focus: "Proportions first",
+    how: "Only the biggest masses, straight lines, no detail and no curves yet. If it does not read at arm's length, the proportions are off — fix them now while it costs nothing." },
+  { id: "shadow-shapes", name: "Shadow shapes", icon: "notan", reference: "notan",
+    focus: "Light versus shadow",
+    how: "Shade the whole shadow family as one connected shape, flat and even, leaving the light side as bare paper. No outlines — if the picture reads in two tones, its structure is strong." },
+  { id: "squint-values", name: "Squint values", icon: "values", reference: "values",
+    focus: "Four tones, no more",
+    how: "Squint at the reference until it melts into four tones: paper, light, mid, dark. Block every area into one of the four and resist adding a fifth. Values carry a drawing further than detail." },
+  { id: "mirror-check", name: "Mirror check", icon: "flip", reference: "contour", transform: "mirror",
+    focus: "Fresh eyes on proportion",
+    how: "The reference is mirrored, the way artists flip a canvas. Draw it as shown — the unfamiliar view exposes lopsided proportions your eye had started forgiving. Compare with your last attempt after." }
+];
+function practiceDrill(id) {
+  for (var i = 0; i < PRACTICE_DRILLS.length; i++) if (PRACTICE_DRILLS[i].id === id) return PRACTICE_DRILLS[i];
+  return PRACTICE_DRILLS[0];
+}
+
+var PRACTICE_PRESETS = [
+  { id: "warmup",  name: "Warm-up",    rounds: 4, seconds: 60 },
+  { id: "steady",  name: "Steady",     rounds: 3, seconds: 180 },
+  { id: "deep",    name: "Deep focus", rounds: 2, seconds: 300 },
+  { id: "marathon", name: "Marathon",  rounds: 6, seconds: 300 }
+];
+var PRACTICE_ROUNDS = [1, 2, 3, 4, 6, 8];
+var PRACTICE_SECONDS = [60, 120, 180, 300, 600];
+
+function normalizePracticePrefs(raw) {
+  raw = raw || {};
+  return {
+    drill: PRACTICE_DRILLS.some(function (d) { return d.id === raw.drill; }) ? raw.drill : "blind-contour",
+    rounds: PRACTICE_ROUNDS.indexOf(Number(raw.rounds)) >= 0 ? Number(raw.rounds) : 3,
+    seconds: PRACTICE_SECONDS.indexOf(Number(raw.seconds)) >= 0 ? Number(raw.seconds) : 180,
+    shuffle: raw.shuffle === true
+  };
+}
+
+/* deterministic PRNG so a shuffled session is reproducible in tests */
+function seededRandom(seed) {
+  var a = (Number(seed) || 1) >>> 0;
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    var t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+/* The drill order for a session: starts at the chosen focus drill and
+   cycles through the library, or a seeded shuffle of the library with
+   the focus drill first. Never repeats a drill back-to-back. */
+function drillSequence(focusId, rounds, shuffle, seed) {
+  var ids = PRACTICE_DRILLS.map(function (d) { return d.id; });
+  var start = Math.max(0, ids.indexOf(focusId));
+  var order;
+  if (shuffle) {
+    var rest = ids.filter(function (id) { return id !== ids[start]; });
+    var rnd = seededRandom(seed);
+    for (var i = rest.length - 1; i > 0; i--) {
+      var j = Math.floor(rnd() * (i + 1));
+      var tmp = rest[i]; rest[i] = rest[j]; rest[j] = tmp;
+    }
+    order = [ids[start]].concat(rest);
+  } else {
+    order = ids.slice(start).concat(ids.slice(0, start));
+  }
+  var out = [];
+  rounds = Math.max(1, Math.min(24, Math.round(Number(rounds) || 1)));
+  for (var k = 0; k < rounds; k++) out.push(order[k % order.length]);
+  return out;
+}
+
+/* practice log: this-browser-only record of finished work */
+function addPracticeEntry(log, entry, cap) {
+  var out = Array.isArray(log) ? log.slice() : [];
+  entry = entry || {};
+  var rounds = Math.max(0, Math.round(Number(entry.rounds) || 0));
+  var minutes = Math.max(0, Number(entry.minutes) || 0);
+  if (rounds === 0 && minutes === 0) return out;
+  out.push({
+    date: typeof entry.date === "string" ? entry.date : "",
+    kind: entry.kind === "class" ? "class" : "drills",
+    rounds: rounds,
+    minutes: Math.round(minutes * 10) / 10
+  });
+  cap = cap || 50;
+  return out.slice(-cap);
+}
+function summarizePracticeLog(log) {
+  var entries = Array.isArray(log) ? log : [];
+  var rounds = 0, minutes = 0;
+  entries.forEach(function (e) {
+    rounds += Math.max(0, Number(e && e.rounds) || 0);
+    minutes += Math.max(0, Number(e && e.minutes) || 0);
+  });
+  return { sessions: entries.length, rounds: rounds,
+           minutes: Math.round(minutes * 10) / 10,
+           lastDate: entries.length && entries[entries.length - 1] ? String(entries[entries.length - 1].date || "") : "" };
+}
+
+/* ---- before/after compare ---- */
+var COMPARE_REFERENCES = ["photo", "stage", "contour", "finish", "style"];
+function normalizeComparePrefs(raw) {
+  raw = raw || {};
+  return {
+    reference: COMPARE_REFERENCES.indexOf(raw.reference) >= 0 ? raw.reference : "photo",
+    mode: raw.mode === "overlay" ? "overlay" : "split",
+    split: raw.split == null || isNaN(Number(raw.split)) ? 50 : clamp(Number(raw.split), 2, 98),
+    opacity: raw.opacity == null || isNaN(Number(raw.opacity)) ? 55 : clamp(Number(raw.opacity), 5, 95),
+    fit: raw.fit === "contain" ? "contain" : "cover",
+    swap: raw.swap === true
+  };
+}
+/* pointer x inside the compare frame → split percentage, kept off the
+   very edges so both sides always stay visible */
+function compareSplitFromPointer(clientX, rectLeft, rectWidth) {
+  if (!(rectWidth > 0)) return 50;
+  return clamp(Math.round((clientX - rectLeft) / rectWidth * 100), 2, 98);
+}
+/* mm:ss for a countdown; partial seconds round up so 59.2 shows 01:00
+   until it truly passes, and never shows a negative or 00:60 */
+function formatClock(seconds) {
+  var s = Math.max(0, Math.ceil(Number(seconds) || 0));
+  var m = Math.floor(s / 60), r = s % 60;
+  return (m < 10 ? "0" : "") + m + ":" + (r < 10 ? "0" : "") + r;
+}
+
 if (typeof module !== "undefined" && module.exports) {
   module.exports = { STUDIO_STAGES: STUDIO_STAGES, lum: lum, posterIndex: posterIndex,
     levelGray: levelGray, medianFromHist: medianFromHist, hatchCount: hatchCount,
@@ -279,5 +426,12 @@ if (typeof module !== "undefined" && module.exports) {
     normalizeGridPrefs: normalizeGridPrefs, worksheetGridSize: worksheetGridSize,
     cellLabel: cellLabel, gridLabels: gridLabels,
     WORKSHEET_PAPERS: WORKSHEET_PAPERS, worksheetPaper: worksheetPaper,
-    fitBox: fitBox, worksheetLayout: worksheetLayout };
+    fitBox: fitBox, worksheetLayout: worksheetLayout,
+    PRACTICE_DRILLS: PRACTICE_DRILLS, practiceDrill: practiceDrill,
+    PRACTICE_PRESETS: PRACTICE_PRESETS, PRACTICE_ROUNDS: PRACTICE_ROUNDS,
+    PRACTICE_SECONDS: PRACTICE_SECONDS, normalizePracticePrefs: normalizePracticePrefs,
+    seededRandom: seededRandom, drillSequence: drillSequence,
+    addPracticeEntry: addPracticeEntry, summarizePracticeLog: summarizePracticeLog,
+    COMPARE_REFERENCES: COMPARE_REFERENCES, normalizeComparePrefs: normalizeComparePrefs,
+    compareSplitFromPointer: compareSplitFromPointer, formatClock: formatClock };
 }
